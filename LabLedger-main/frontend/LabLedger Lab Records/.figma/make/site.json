@@ -1,0 +1,10 @@
+{
+  "description": "Securely manage college lab attendance, experiments, marks, manuals, and notices with role-based access and an audit trail that keeps students and staff on the same page.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

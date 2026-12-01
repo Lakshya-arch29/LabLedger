@@ -1,0 +1,144 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap');
+@import 'tailwindcss';
+
+:root {
+  --ll-canvas: #F2EFE9;
+  --ll-paper: #FAF8F4;
+  --ll-well: #ECE7DD;
+  --ll-hover: #E6E0D4;
+  --ll-rule: #DDD6C9;
+  --ll-rule-strong: #C4BBA9;
+  --ll-ink: #1A1E1F;
+  --ll-ink-muted: #596062;
+  --ll-ink-faint: #8A9091;
+  --ll-accent: #22453E;
+  --ll-accent-hover: #18342E;
+  --ll-accent-fg: #F8F6F1;
+  --ll-accent-soft: #E5EDE9;
+  --ll-oxide: #8E3D32;
+  --ll-oxide-soft: #F4E9E6;
+  --ll-good: #3D7A54;
+  --ll-warn: #B5742A;
+  --ll-bad: #A9463A;
+  --ll-logo-a: #3E7294;
+  --ll-logo-b: #574C96;
+  --ll-page-grid: rgba(26, 30, 31, 0.035);
+}
+
+[data-theme='dark'] {
+  --ll-canvas: #121415;
+  --ll-paper: #181B1D;
+  --ll-well: #202427;
+  --ll-hover: #262B2E;
+  --ll-rule: #2A2F33;
+  --ll-rule-strong: #3C4348;
+  --ll-ink: #ECE8E0;
+  --ll-ink-muted: #9FA6A8;
+  --ll-ink-faint: #6D7477;
+  --ll-accent: #7FA79B;
+  --ll-accent-hover: #92B8AC;
+  --ll-accent-fg: #111615;
+  --ll-accent-soft: #1D2B27;
+  --ll-oxide: #D67C70;
+  --ll-oxide-soft: #2B1D1B;
+  --ll-good: #6FAE84;
+  --ll-warn: #D6A05C;
+  --ll-bad: #D9776A;
+  --ll-logo-a: #86B0CC;
+  --ll-logo-b: #9C95D4;
+  --ll-page-grid: rgba(236, 232, 224, 0.03);
+}
+
+@theme inline {
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: var(--ll-canvas);
+  --color-paper: var(--ll-paper);
+  --color-well: var(--ll-well);
+  --color-hover: var(--ll-hover);
+  --color-rule: var(--ll-rule);
+  --color-rule-strong: var(--ll-rule-strong);
+  --color-ink: var(--ll-ink);
+  --color-ink-muted: var(--ll-ink-muted);
+  --color-ink-faint: var(--ll-ink-faint);
+  --color-pine: var(--ll-accent);
+  --color-pine-hover: var(--ll-accent-hover);
+  --color-pine-fg: var(--ll-accent-fg);
+  --color-pine-tint: var(--ll-accent-soft);
+  --color-oxide: var(--ll-oxide);
+  --color-oxide-tint: var(--ll-oxide-soft);
+  --color-good: var(--ll-good);
+  --color-warn: var(--ll-warn);
+  --color-bad: var(--ll-bad);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--ll-canvas);
+    color: var(--ll-ink);
+    font-family: var(--font-sans);
+  }
+
+  body {
+    background-color: var(--ll-canvas);
+    color: var(--ll-ink);
+    min-height: 100vh;
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--ll-accent) 22%, transparent);
+    color: var(--ll-ink);
+  }
+}
+
+@layer components {
+  .page-grid {
+    background-image:
+      linear-gradient(var(--ll-page-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--ll-page-grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+    background-position: -1px -1px;
+  }
+
+  .reveal {
+    animation: reveal 0.32s ease both;
+  }
+
+  .drawer-in {
+    animation: drawer-in 0.28s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .drawer-in {
+    animation: none;
+  }
+}
