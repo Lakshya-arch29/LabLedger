@@ -7,7 +7,11 @@ LabLedger is a web app (phone and desktop) that replaces paper registers, scatte
 **Status:** Planning and design phase. React Frontend is done database and backend integration is next  . Mode 1 is the target for version 1. Mode 2 is designed here but is built only after Mode 1 is stable and piloted.
 
 ---
-
+## Preview  intial design here :
+![admin-page.png](docs/ScreenShots/admin-page.png.png)
+![lab-assistant.png](docs/ScreenShots/lab-assistant.png.png)
+![professor-page.png](docs/ScreenShots/professor-page.png.png)
+![sing-in.png](docs/ScreenShots/sing-in.png.png)
 ## The issue
 
 Lab practicals run on paper and chat apps, and this causes two different kinds of trouble.
