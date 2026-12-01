@@ -4,7 +4,7 @@ A tamper-proof digital record of lab attendance, experiments, and marks for coll
 
 LabLedger is a web app (phone and desktop) that replaces paper registers, scattered Excel sheets, and WhatsApp groups for college lab practicals. It does two jobs, in two separate modes: it keeps a trustworthy record of the whole lab semester (**Mode 1**), and it keeps term work submission day organised (**Mode 2**).
 
-**Status:** Planning and design phase. Nothing below is built yet. Mode 1 is the target for version 1. Mode 2 is designed here but is built only after Mode 1 is stable and piloted.
+**Status:** Planning and design phase. React Frontend is done . Mode 1 is the target for version 1. Mode 2 is designed here but is built only after Mode 1 is stable and piloted.
 
 ---
 
