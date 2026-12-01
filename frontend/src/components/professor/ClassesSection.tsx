@@ -33,7 +33,7 @@ function batchSummary(batch: Batch) {
   return { students, conducted, avg, low, pending }
 }
 
-export default function ClassesSection() {
+export default function ClassesSection({ scopeLabel = `Your batches · ${PROFESSOR.subjectCode}` }: { scopeLabel?: string }) {
   const version = useLedgerVersion()
   const summaries = useMemo(() => BATCHES.map((b) => ({ batch: b, ...batchSummary(b) })), [version])
   const [batchId, setBatchId] = useState<string | null>(null)
@@ -60,7 +60,7 @@ export default function ClassesSection() {
       {/* Batches */}
       <div>
         <p className="mb-3 font-mono text-[10.5px] tracking-[0.12em] uppercase text-ink-faint">
-          Your batches · {PROFESSOR.subjectCode}
+          {scopeLabel}
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           {summaries.map(({ batch, students, conducted, avg, low, pending }) => {
@@ -225,7 +225,7 @@ function Stat({ label, value, tone = 'text-ink' }: { label: string; value: strin
   )
 }
 
-function StudentDrawer({ student, batch, onClose }: { student: BatchStudent; batch: Batch; onClose: () => void }) {
+export function StudentDrawer({ student, batch, onClose }: { student: BatchStudent; batch: Batch; onClose: () => void }) {
   const plan = planProgress(batch)
   const remaining = plan.filter((p) => !p.conducted)
   const pendingList = student.experiments.filter((e) => e.status === 'pending')

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import AccessPage from './pages/AccessPage'
 import StudentPage from './pages/StudentPage'
 import ProfessorPage from './pages/ProfessorPage'
+import HodPage from './pages/HodPage'
 import LabAssistantPage from './pages/LabAssistantPage'
 import type { ThemeMode } from './components/ThemeToggle'
 import type { VerifiedSession } from './types/auth'
@@ -21,7 +22,10 @@ export default function App() {
 
   const toggleTheme = () => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))
 
-  // Verified users land on their role's page; the HOD page is built next.
+  // Verified users land on their role's page.
+  if (session?.role.id === 'hod') {
+    return <HodPage session={session} theme={theme} onToggleTheme={toggleTheme} onSignOut={() => setSession(null)} />
+  }
   if (session?.role.id === 'student') {
     return <StudentPage session={session} theme={theme} onToggleTheme={toggleTheme} onSignOut={() => setSession(null)} />
   }
