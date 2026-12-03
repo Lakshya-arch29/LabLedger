@@ -20,11 +20,12 @@ LabLedger is a web app (phone and desktop) that replaces paper registers, scatte
 
 ---
 ## Preview  intial design here :
+![sing-in.png](docs/ScreenShots/sing-in.png.png)
 ![admin-page.png](docs/ScreenShots/admin-page.png.png)
 ![lab-assistant.png](docs/ScreenShots/lab-assistant.png.png)
 ![professor-page.png](docs/ScreenShots/professor-page.png.png)
-![sing-in.png](docs/ScreenShots/sing-in.png.png)
-## The issue
+
+## Why LabLedger ?
 
 Lab practicals run on paper and chat apps, and this causes two different kinds of trouble.
 
