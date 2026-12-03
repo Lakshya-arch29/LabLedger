@@ -1,4 +1,5 @@
 # LabLedger
+
 <p align="center">
   <img src="docs/LabLedger.png" alt="LabLedger Logo" width="200">
 </p>
@@ -6,7 +7,7 @@
 <h1 align="center">LabLedger</h1>
 
 <p align="center">
-  A tamper-proof digital record of lab attendance, experiments, and marks for college practicals.
+ 
 </p>
 
 
