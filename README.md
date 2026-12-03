@@ -1,4 +1,4 @@
-# LabLedger
+
 
 <p align="center">
   <img src="docs/LabLedger.png" alt="LabLedger Logo" width="200">
