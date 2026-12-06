@@ -1,0 +1,10 @@
+name: Local
+values:
+  - key: username
+    value: user
+    enabled: true
+    type: default
+  - key: password
+    value: c0321ecb-24e8-4ef1-8fd0-d2e4f41e2a53
+    enabled: true
+    type: secret

@@ -8,5 +8,6 @@ public class LabLedgerApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(LabLedgerApplication.class, args);
+        System.out.println("LabLedger started");
     }
 }

@@ -17,7 +17,7 @@ public class student {
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false, unique = true)
-    private User user;
+    private users user;
 
     @Column(name = "roll_no", nullable = false, unique = true, length = 20)
     private String rollNo;
@@ -27,5 +27,5 @@ public class student {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "batch_id", nullable = false)
-    private Batch batch;
+    private batch batch;
 }

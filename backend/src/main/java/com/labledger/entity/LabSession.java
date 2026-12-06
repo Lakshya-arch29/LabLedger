@@ -2,11 +2,7 @@ package com.labledger.entity;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.apache.catalina.User;
 import jakarta.persistence.*;
-import org.hibernate.engine.jdbc.batch.spi.Batch;
-
-import javax.security.auth.Subject;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
@@ -25,11 +21,11 @@ public class LabSession {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "batch_id", nullable = false)
-    private Batch batch;
+    private batch batch;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "subject_id", nullable = false)
-    private Subject subject;
+    private subject subject;
 
     @Column(name = "session_date", nullable = false)
     private LocalDate sessionDate;

@@ -2,7 +2,7 @@ package com.labledger.entity;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.apache.catalina.User;
+
 import jakarta.persistence.*;
 @Entity
 @Table(name = "professor")
@@ -15,7 +15,7 @@ public class Professor {
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false, unique = true)
-    private User user;
+    private users user;
 
     @Column(name = "faculty_id", nullable = false, unique = true, length = 20)
     private String facultyId;

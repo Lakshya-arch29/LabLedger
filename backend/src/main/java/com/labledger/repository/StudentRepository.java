@@ -1,0 +1,21 @@
+package com.labledger.repository;
+
+import com.labledger.entity.student;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import java.util.List;
+import java.util.Optional;
+
+public interface StudentRepository extends JpaRepository<student, Long> {
+
+    boolean existsByUserId(Long userId);
+
+    @Query("SELECT s FROM student s JOIN FETCH s.batch JOIN FETCH s.user ORDER BY s.id")
+    List<student> findAllWithDetails();
+
+    @Query("SELECT s FROM student s JOIN FETCH s.batch JOIN FETCH s.user WHERE s.id = :id")
+    Optional<student> findByIdWithDetails(@Param("id") Long id);
+    @Query("SELECT s FROM student s JOIN FETCH s.batch JOIN FETCH s.user WHERE s.rollNo = :rollNo")
+    Optional<student> findByRollNoWithDetails(@Param("rollNo") String rollNo);
+}

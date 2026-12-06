@@ -27,7 +27,7 @@ public class users {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private Role role;
+    private RoleEnum role;
 
     @Column(nullable = false)
     private boolean active = true;

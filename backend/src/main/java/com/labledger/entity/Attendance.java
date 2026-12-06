@@ -1,18 +1,18 @@
 package com.labledger.entity;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.apache.catalina.User;
-import jakarta.persistence.*;
 
 import java.time.Instant;
+
 
 @Entity
 @Table(name = "attendance",
         uniqueConstraints = @UniqueConstraint(name = "uq_attendance_session_student",
                 columnNames = {"lab_session_id", "student_id"}))
 @Getter @Setter @NoArgsConstructor
-public class Attendance<AttendanceStatus, Student> {
+public class Attendance {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -24,15 +24,15 @@ public class Attendance<AttendanceStatus, Student> {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "student_id", nullable = false)
-    private Student student;
+    private student student;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 7)
-    private AttendanceStatus status;
+    private AttendanceEnum status;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "marked_by", nullable = false)
-    private User markedBy;
+    private users markedBy;
 
     @Column(name = "marked_at", nullable = false)
     private Instant markedAt;
