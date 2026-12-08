@@ -1,0 +1,106 @@
+# LabLedger API Endpoint Tracker
+
+## 1. Auth
+
+| Method | Endpoint | Who | Purpose | Status | Implemented |
+|---|---|---|---|---|---|
+| POST | `/api/auth/login` | All | Log in with login ID and password | Pending | — |
+| POST | `/api/auth/change-password` | All | Replace the default password | Pending | — |
+| GET | `/api/auth/me` | All | Get the current account and profile; frontend uses this to select the correct page | Pending | — |
+
+## 2. Accounts and profiles
+
+| Method | Endpoint | Who | Purpose | Status | Implemented |
+|---|---|---|---|---|---|
+| POST | `/api/users` | HOD | Create an account (login ID and role) | Implemented | 6 Dec 2026 |
+| GET | `/api/users` | HOD | List accounts | Implemented | 7 Dec 2026 |
+| PATCH | `/api/users/{id}/active` | HOD | Deactivate or reactivate an account | Implemented | 7 Dec 2026 |
+| POST | `/api/users/{id}/reset-password` | HOD | Set the default password again | Implemented | 7 Dec 2026 |
+| POST | `/api/students` | HOD | Create a student profile | Implemented | 6 Dec 2026 |
+| GET | `/api/students` | HOD, Professor | List students (optional `?batch=COMP-A1`) | Implemented | 6 Dec 2026 |
+| GET | `/api/students/{rollNo}` | HOD, Professor, Student (own) | Get one student | Implemented | 7 Dec 2026 |
+| POST | `/api/professors` | HOD | Create a professor profile | Implemented | 7 Dec 2026 |
+| GET | `/api/professors` | HOD | List professors | Implemented | 8 Dec 2026 |
+| POST | `/api/lab-assistants` | HOD | Create a lab-assistant profile | Implemented | 8 Dec 2026 |
+| GET | `/api/lab-assistants` | HOD | List lab assistants | Implemented | 8 Dec 2026 |
+
+## 3. Batches and subjects
+
+| Method | Endpoint | Who | Purpose | Status | Implemented |
+|---|---|---|---|---|---|
+| GET | `/api/batches` | All staff | List batches | Pending | — |
+| GET | `/api/batches/{id}/students` | HOD, Professor, Assistant | Get a batch's roster | Pending | — |
+| GET | `/api/subjects` | All | List subjects | Pending | — |
+| POST | `/api/subjects` | HOD | Add a subject | Pending | — |
+
+## 4. Labs
+
+| Method | Endpoint | Who | Purpose | Status | Implemented |
+|---|---|---|---|---|---|
+| POST | `/api/labs` | HOD | Create a lab with its one assistant | Pending | — |
+| GET | `/api/labs` | HOD, Professor, Assistant | List labs | Pending | — |
+| GET | `/api/labs/{id}` | HOD, Professor, Assistant | View one lab | Pending | — |
+| PUT | `/api/labs/{id}/assistant` | HOD | Change the lab's assistant | Pending | — |
+| POST | `/api/labs/{id}/professors` | HOD | Assign a professor (creates `professor_lab`) | Pending | — |
+| DELETE | `/api/labs/{id}/professors/{professorId}` | HOD | Remove a professor assignment | Pending | — |
+| GET | `/api/labs/{id}/professors` | HOD, Professor, Assistant | List professors assigned to a lab | Pending | — |
+
+## 5. Lab sessions
+
+| Method | Endpoint | Who | Purpose | Status | Implemented |
+|---|---|---|---|---|---|
+| POST | `/api/sessions` | Assistant (own labs), HOD | Create a session; service checks for overlapping sessions in the lab | Pending | — |
+| GET | `/api/sessions` | Staff | List/filter sessions with `?labId=&batchId=&date=` | Pending | — |
+| GET | `/api/sessions/{id}` | Staff | Get one session | Pending | — |
+| PUT | `/api/sessions/{id}` | Assistant, HOD | Update a session (before attendance exists) | Pending | — |
+| DELETE | `/api/sessions/{id}` | Assistant, HOD | Delete a session (before attendance exists) | Pending | — |
+| GET | `/api/students/{rollNo}/sessions` | Student (own), Staff | Get a student's sessions through their batch | Pending | — |
+
+## 6. Attendance
+
+| Method | Endpoint | Who | Purpose | Status | Implemented |
+|---|---|---|---|---|---|
+| GET | `/api/sessions/{id}/roster` | Assistant | Get the session batch's students for attendance marking | Pending | — |
+| POST | `/api/sessions/{id}/attendance` | Assistant | Submit the full attendance list at once (`[{rollNo, status}]`) | Pending | — |
+| GET | `/api/sessions/{id}/attendance` | Staff | Get attendance for one session | Pending | — |
+| GET | `/api/students/{rollNo}/attendance` | Student (own), Staff | Get a student's attendance with per-subject percentages | Pending | — |
+| GET | `/api/batches/{id}/attendance?subjectId=` | HOD, Professor | Get a batch attendance summary | Pending | — |
+
+## 7. Experiments
+
+| Method | Endpoint | Who | Purpose | Status | Implemented |
+|---|---|---|---|---|---|
+| POST | `/api/subjects/{id}/experiments` | HOD (or Professor) | Add an experiment with `exp_no`, title, and `max_marks` | Pending | — |
+| GET | `/api/subjects/{id}/experiments` | All | List a subject's experiments | Pending | — |
+| PUT | `/api/experiments/{id}` | HOD (or Professor) | Edit an experiment | Pending | — |
+
+## 8. Marks and audit log
+
+| Method | Endpoint | Who | Purpose | Status | Implemented |
+|---|---|---|---|---|---|
+| PUT | `/api/experiments/{id}/marks/{rollNo}` | Assistant only | Enter or change one student's marks (writes the audit row) | Pending | — |
+| POST | `/api/experiments/{id}/marks` | Assistant only | Bulk marks entry for a batch | Pending | — |
+| GET | `/api/students/{rollNo}/marks` | Student (own), Staff | Get all marks for a student | Pending | — |
+| GET | `/api/experiments/{id}/marks?batchId=` | Staff | Get marks for one experiment across a batch | Pending | — |
+| GET | `/api/marks/{id}/history` | HOD, Professor | Get the audit trail for one mark | Pending | — |
+| GET | `/api/students/{rollNo}/experiments/remaining` | Student (own), Staff | List experiments with no marks yet | Pending | — |
+
+---
+
+## Progress log
+
+| Date | Completed work |
+|---|---|
+| 6 Dec 2026 | `POST /api/users`, `POST /api/students`, and `GET /api/students` |
+| 7 Dec 2026 | `GET /api/users`, `PATCH /api/users/{id}/active`, `POST /api/users/{id}/reset-password`, `GET /api/students/{rollNo}`, and `POST /api/professors` |
+| 8 Dec 2026 | `GET /api/professors`, `POST /api/lab-assistants`, and `GET /api/lab-assistants` |
+
+## Before considering an endpoint complete
+
+- [ ] Controller route and HTTP method are implemented.
+- [ ] Service-layer logic is implemented.
+- [ ] Repository/database interaction works.
+- [ ] Request and response DTOs are appropriate.
+- [ ] Validation and error handling are covered.
+- [ ] Authorization matches the **Who** column.
+- [ ] Endpoint has been tested in Postman with success and failure cases.
