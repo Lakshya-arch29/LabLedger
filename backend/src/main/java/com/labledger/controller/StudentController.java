@@ -3,6 +3,7 @@ package com.labledger.controller;
 import com.labledger.dto.CreateStudentRequestDto;
 import com.labledger.dto.CreateStudentResponseDto;
 import com.labledger.service.StudentService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,7 +22,7 @@ public class StudentController {
     }
 
     @PostMapping
-    ResponseEntity<?> createStudent(@RequestBody CreateStudentRequestDto dto) {
+    ResponseEntity<?> createStudent(@Valid @RequestBody CreateStudentRequestDto dto) {
         try {
             CreateStudentResponseDto response = studentService.createStudent(dto);
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -40,10 +41,6 @@ public class StudentController {
 
     @GetMapping("/{rollNo}")
     ResponseEntity<?> getStudentByRollNo(@PathVariable String rollNo) {
-        try {
-            return ResponseEntity.ok(studentService.getStudentByRollNo(rollNo));
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        }
+       return ResponseEntity.ok(studentService.getStudentByRollNo(rollNo));
     }
 }

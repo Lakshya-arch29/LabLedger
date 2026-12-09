@@ -28,18 +28,18 @@
 
 | Method | Endpoint | Who | Purpose | Status | Implemented |
 |---|---|---|---|---|---|
-| GET | `/api/batches` | All staff | List batches | Pending | — |
-| GET | `/api/batches/{id}/students` | HOD, Professor, Assistant | Get a batch's roster | Pending | — |
-| GET | `/api/subjects` | All | List subjects | Pending | — |
-| POST | `/api/subjects` | HOD | Add a subject | Pending | — |
+| GET | `/api/batches` | All staff | List batches | Implemented | 9 Dec 2026 |
+| GET | `/api/batches/{id}/students` | HOD, Professor, Assistant | Get a batch's roster | Implemented | 9 Dec 2026 |
+| GET | `/api/subjects` | All | List subjects | Implemented | 9 Dec 2026 |
+| POST | `/api/subjects` | HOD | Add a subject | Implemented | 9 Dec 2026 |
 
 ## 4. Labs
 
 | Method | Endpoint | Who | Purpose | Status | Implemented |
 |---|---|---|---|---|---|
-| POST | `/api/labs` | HOD | Create a lab with its one assistant | Pending | — |
-| GET | `/api/labs` | HOD, Professor, Assistant | List labs | Pending | — |
-| GET | `/api/labs/{id}` | HOD, Professor, Assistant | View one lab | Pending | — |
+| POST | `/api/labs` | HOD | Create a lab with its one assistant | Implemented | 9 Dec 2026 |
+| GET | `/api/labs` | HOD, Professor, Assistant | List labs | Implemented | 9 Dec 2026 |
+| GET | `/api/labs/{id}` | HOD, Professor, Assistant | View one lab | Implemented | 9 Dec 2026 |
 | PUT | `/api/labs/{id}/assistant` | HOD | Change the lab's assistant | Pending | — |
 | POST | `/api/labs/{id}/professors` | HOD | Assign a professor (creates `professor_lab`) | Pending | — |
 | DELETE | `/api/labs/{id}/professors/{professorId}` | HOD | Remove a professor assignment | Pending | — |
@@ -94,6 +94,7 @@
 | 6 Dec 2026 | `POST /api/users`, `POST /api/students`, and `GET /api/students` |
 | 7 Dec 2026 | `GET /api/users`, `PATCH /api/users/{id}/active`, `POST /api/users/{id}/reset-password`, `GET /api/students/{rollNo}`, and `POST /api/professors` |
 | 8 Dec 2026 | `GET /api/professors`, `POST /api/lab-assistants`, and `GET /api/lab-assistants` |
+| 9 Dec 2026 | All batches and subjects endpoints; first three lab endpoints (`POST /api/labs`, `GET /api/labs`, and `GET /api/labs/{id}`) |
 
 ## Before considering an endpoint complete
 

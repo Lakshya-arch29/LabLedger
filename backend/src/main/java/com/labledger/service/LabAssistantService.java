@@ -81,4 +81,17 @@ public class LabAssistantService {
         dto.setMessage("Lab assistant fetched");
         return dto;
     }
+    public LabAssistant getAssistantWhoisNotAssigned() {
+
+        List<LabAssistant> allAssistants = labAssistantRepository.findAll();
+
+        for (LabAssistant assistant : allAssistants) {
+
+            if (!Boolean.TRUE.equals(assistant.getIsassigned())) {
+                return assistant;
+            }
+        }
+
+        return null;
+    }
 }

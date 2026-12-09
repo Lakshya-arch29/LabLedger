@@ -11,8 +11,8 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.labledger</groupId>
-    <artifactId>labledger-backend</artifactId>
+    <groupId>com.labeledger</groupId>
+    <artifactId>labeledger-backend</artifactId>
     <version>1.0.0</version>
     <name>LabLedger Backend</name>
     <description>LabLedger - Spring Boot backend for lab attendance, experiments, and marks tracking</description>
@@ -96,8 +96,8 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
-                    <source>26</source>
-                    <target>26</target>
+                    <source>21</source>
+                    <target>21</target>
                     <compilerArgs>--enable-preview</compilerArgs>
                 </configuration>
             </plugin>

@@ -3,9 +3,10 @@ package com.labledger.service;
 import com.labledger.dto.CreateStudentRequestDto;
 import com.labledger.dto.CreateStudentResponseDto;
 import com.labledger.entity.RoleEnum;
-import com.labledger.entity.batch;
+import com.labledger.entity.Batch;
 import com.labledger.entity.student;
 import com.labledger.entity.users;
+import com.labledger.exception.ResourceNotFoundException;
 import com.labledger.repository.BatchRepository;
 import com.labledger.repository.StudentRepository;
 import com.labledger.repository.UserRespository;
@@ -13,7 +14,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 
 @Service
 public class StudentService {
@@ -47,7 +47,7 @@ public class StudentService {
 
         long serial = studentRepository.count() + 1;                     // roll number
         String batchName = batchAllocator.batchNameFor((int) serial);
-        batch b = batchRepository.findByName(batchName)
+        Batch b = batchRepository.findByName(batchName)
                 .orElseThrow(() -> new IllegalStateException("Batch missing: " + batchName));
 
         student s = new student();
@@ -79,7 +79,8 @@ public class StudentService {
 
     public CreateStudentResponseDto getStudentByRollNo(String rollNo) {
         student s = studentRepository.findByRollNoWithDetails(rollNo)
-                .orElseThrow(() -> new NoSuchElementException("Student not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Student with Roll No. :  "+rollNo+" "+
+                        "does not exists"));
         return EntityToResponse(s);
     }
 }

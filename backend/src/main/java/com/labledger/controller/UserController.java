@@ -5,6 +5,7 @@ import com.labledger.dto.CreateUserResponseDto;
 import com.labledger.entity.users;
 import com.labledger.repository.UserRespository;
 import com.labledger.service.UserService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -25,27 +26,18 @@ public class UserController {
     }
 
     @PostMapping
-    ResponseEntity<?> createUser(@RequestBody CreateUserRequestDto createuserRequestDto) {
-        if (userRespository.existsByLoginId(createuserRequestDto.getLoginId())) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body("Login id already taken");
-        }
-        CreateUserResponseDto response = userService.createNewUser(createuserRequestDto);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    ResponseEntity<?> createUser(@Valid @RequestBody CreateUserRequestDto createuserRequestDto) {
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(userService.createNewUser(createuserRequestDto));
     }
 
     @GetMapping
 
     public ResponseEntity<?> getAllActiveUsers() {
 
-        List<users> activeUsers = userService.GetallActiveUsers();
 
-        if (activeUsers.isEmpty()) {
-            return ResponseEntity
-                    .status(HttpStatus.NOT_FOUND)
-                    .body("No active users found");
-        }
-
-        return ResponseEntity.ok(activeUsers);
+        return ResponseEntity.ok(userService.GetallActiveUsers());
     }
 
     @GetMapping("/{id}/active")

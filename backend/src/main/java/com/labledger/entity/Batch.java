@@ -10,7 +10,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-public class batch {
+public class Batch {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

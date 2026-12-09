@@ -1,4 +1,5 @@
 package com.labledger.entity;
+import jakarta.validation.constraints.Pattern;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -14,6 +15,7 @@ public class Lab {
     private Long id;
 
     @Column(nullable = false, unique = true, length = 60)
+
     private String name;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

@@ -1,7 +1,8 @@
 package com.labledger.dto;
 
-import com.labledger.entity.batch;
-
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.labledger.entity.Batch;
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class CreateStudentResponseDto {
     private String LoginId;
     private String rollNo;

@@ -3,6 +3,8 @@ package com.labledger.service;
 import com.labledger.dto.CreateUserRequestDto;
 import com.labledger.dto.CreateUserResponseDto;
 import com.labledger.entity.users;
+import com.labledger.exception.DuplicateResourceException;
+import com.labledger.exception.ResourceNotFoundException;
 import com.labledger.repository.UserRespository;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
@@ -20,7 +22,16 @@ public class UserService {
     }
 
     public CreateUserResponseDto createNewUser(CreateUserRequestDto dto) {
+        if (userRespository.existsByLoginId(dto.getLoginId())) {
+            throw new DuplicateResourceException("User Already exists");
+            // we get object of the  DuplicateResourceException then in genericexceptionhandler
+            // the system looks for method which handles this type of exception
+            // generally by annotation Exceptionhandling(class type) and it calls that method
+            // methods finished here otherwise
+        }
+
         users saved = userRespository.save(maptoEntity(dto));
+
         return EntitytoResponse(saved);
     }
 
@@ -47,7 +58,9 @@ public List<users> GetallActiveUsers() {
             .stream()
             .filter(user -> user.isActive())
             .toList();
-
+if(activeUsers.isEmpty()) {
+    throw new ResourceNotFoundException("Not active users yet");
+}
         return activeUsers;
 
 }

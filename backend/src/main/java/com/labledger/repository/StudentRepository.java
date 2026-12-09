@@ -18,4 +18,6 @@ public interface StudentRepository extends JpaRepository<student, Long> {
     Optional<student> findByIdWithDetails(@Param("id") Long id);
     @Query("SELECT s FROM student s JOIN FETCH s.batch JOIN FETCH s.user WHERE s.rollNo = :rollNo")
     Optional<student> findByRollNoWithDetails(@Param("rollNo") String rollNo);
+
+    List<student> findByBatch_id(Long id);
 }
