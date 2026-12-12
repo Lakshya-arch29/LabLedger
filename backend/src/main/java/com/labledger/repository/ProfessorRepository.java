@@ -12,4 +12,6 @@ public interface ProfessorRepository extends JpaRepository<Professor,Long> {
 
     @Query("SELECT p FROM Professor p JOIN FETCH p.user ORDER BY p.id")
     List<Professor> findAllWithDetails();
+
+    Professor findByFacultyId(String facultyId);
 }

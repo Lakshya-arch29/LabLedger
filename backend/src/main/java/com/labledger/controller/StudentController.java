@@ -1,7 +1,9 @@
 package com.labledger.controller;
 
+import com.labledger.dto.CreateLabSessionResponseDto;
 import com.labledger.dto.CreateStudentRequestDto;
 import com.labledger.dto.CreateStudentResponseDto;
+import com.labledger.service.LabSessionService;
 import com.labledger.service.StudentService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -9,16 +11,17 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 
 @RestController
 @RequestMapping("/api/students")
 public class StudentController {
 
     private final StudentService studentService;
+    private final LabSessionService labSessionService;
 
-    StudentController(StudentService studentService) {
+    StudentController(StudentService studentService, LabSessionService labSessionService) {
         this.studentService = studentService;
+        this.labSessionService = labSessionService;
     }
 
     @PostMapping
@@ -42,5 +45,10 @@ public class StudentController {
     @GetMapping("/{rollNo}")
     ResponseEntity<?> getStudentByRollNo(@PathVariable String rollNo) {
        return ResponseEntity.ok(studentService.getStudentByRollNo(rollNo));
+    }
+
+    @GetMapping("/{rollNo}/sessions")
+    ResponseEntity<List<CreateLabSessionResponseDto>> getStudentSessions(@PathVariable String rollNo) {
+        return ResponseEntity.ok(labSessionService.getSessionsByStudentRollNo(rollNo));
     }
 }

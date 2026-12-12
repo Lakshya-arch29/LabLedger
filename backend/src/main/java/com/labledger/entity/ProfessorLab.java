@@ -1,8 +1,9 @@
 package com.labledger.entity;
+
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.apache.catalina.User;
+
 import jakarta.persistence.*;
 @Entity
 @Table(name = "professor_lab",
@@ -15,8 +16,10 @@ public class ProfessorLab {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "professor_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false) // relationship
+    @JoinColumn(name = "professor_id", nullable = false) // make column in professor_lab named professor_id
+    // and store pk of professor table in that
+    // and it cant be null
     private Professor professor;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

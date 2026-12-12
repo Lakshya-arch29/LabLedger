@@ -11,4 +11,6 @@ public interface LabAssistantRepository extends JpaRepository<LabAssistant, Long
 
     @Query("SELECT l FROM LabAssistant l JOIN FETCH l.user ORDER BY l.id")
     List<LabAssistant> findAllWithDetails();
+
+    LabAssistant findBystaffId(String staffId);
 }
