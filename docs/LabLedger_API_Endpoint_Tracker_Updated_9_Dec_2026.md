@@ -70,9 +70,9 @@
 
 | Method | Endpoint | Who | Purpose | Status | Implemented |
 |---|---|---|---|---|---|
-| POST | `/api/subjects/{id}/experiments` | HOD (or Professor) | Add an experiment with `exp_no`, title, and `max_marks` | Pending | — |
-| GET | `/api/subjects/{id}/experiments` | All | List a subject's experiments | Pending | — |
-| PUT | `/api/experiments/{id}` | HOD (or Professor) | Edit an experiment | Pending | — |
+| POST | `/api/subjects/{subjectName}/experiments` | HOD (or Professor) | Add an experiment with `exp_no`, title, and `max_marks` (resolves subject by name with code fallback) | Implemented | 12 Dec 2026 |
+| GET | `/api/subjects/{subjectName}/experiments` | All | List a subject's experiments (resolves subject by name with code fallback) | Implemented | 12 Dec 2026 |
+| PUT | `/api/experiments/{id}` | HOD (or Professor) | Edit an experiment (before marks exist) | Implemented | 12 Dec 2026 |
 
 ## 8. Marks and audit log
 
@@ -96,7 +96,7 @@
 | 8 Dec 2026 | `GET /api/professors`, `POST /api/lab-assistants`, and `GET /api/lab-assistants` |
 | 9 Dec 2026 | All batches and subjects endpoints; first three lab endpoints (`POST /api/labs`, `GET /api/labs`, and `GET /api/labs/{id}`) |
 | 10 Dec 2026 | Remaining Section 4 lab endpoints (`PUT /api/labs/{id}/assistant`, `POST /api/labs/{id}/professors`, `DELETE /api/labs/{id}/professors/{professorId}`, and `GET /api/labs/{id}/professors`) |
-| 12 Dec 2026 | All Section 5 lab session endpoints (`POST /api/sessions`, `GET /api/sessions`, `GET /api/sessions/{id}`, `PUT /api/sessions/{id}`, `DELETE /api/sessions/{id}`, and `GET /api/students/{rollNo}/sessions`) |
+| 12 Dec 2026 | All Section 5 lab session endpoints (`POST /api/sessions`, `GET /api/sessions`, `GET /api/sessions/{id}`, `PUT /api/sessions/{id}`, `DELETE /api/sessions/{id}`, `GET /api/students/{rollNo}/sessions`) and all Section 7 experiment endpoints (`POST /api/subjects/{subjectName}/experiments`, `GET /api/subjects/{subjectName}/experiments`, `PUT /api/experiments/{id}`) |
 
 ## Before considering an endpoint complete
 
