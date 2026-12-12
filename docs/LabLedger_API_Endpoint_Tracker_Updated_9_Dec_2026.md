@@ -60,11 +60,12 @@
 
 | Method | Endpoint | Who | Purpose | Status | Implemented |
 |---|---|---|---|---|---|
-| GET | `/api/sessions/{id}/roster` | Assistant | Get the session batch's students for attendance marking | Pending | — |
-| POST | `/api/sessions/{id}/attendance` | Assistant | Submit the full attendance list at once (`[{rollNo, status}]`) | Pending | — |
-| GET | `/api/sessions/{id}/attendance` | Staff | Get attendance for one session | Pending | — |
-| GET | `/api/students/{rollNo}/attendance` | Student (own), Staff | Get a student's attendance with per-subject percentages | Pending | — |
-| GET | `/api/batches/{id}/attendance?subjectId=` | HOD, Professor | Get a batch attendance summary | Pending | — |
+| GET | `/api/sessions/{id}/roster` | Assistant | Get the session batch's students and session details for attendance marking | Implemented | 13 Dec 2026 |
+| POST | `/api/sessions/{id}/attendance` | Assistant | Submit the full attendance list at once (all roster students required) | Implemented | 13 Dec 2026 |
+| PUT | `/api/sessions/{id}/attendance` | Assistant | Update marked attendance records for a session | Implemented | 13 Dec 2026 |
+| GET | `/api/sessions/{id}/attendance` | Staff | Get attendance for one session | Implemented | 13 Dec 2026 |
+| GET | `/api/students/{rollNo}/attendance` | Student (own), Staff | Get a student's attendance with per-subject percentages (optional `?subjectName=`) | Implemented | 13 Dec 2026 |
+| GET | `/api/batches/{id}/attendance?subjectId=&subjectName=` | HOD, Professor | Get a batch attendance summary | Implemented | 13 Dec 2026 |
 
 ## 7. Experiments
 
@@ -97,7 +98,7 @@
 | 9 Dec 2026 | All batches and subjects endpoints; first three lab endpoints (`POST /api/labs`, `GET /api/labs`, and `GET /api/labs/{id}`) |
 | 10 Dec 2026 | Remaining Section 4 lab endpoints (`PUT /api/labs/{id}/assistant`, `POST /api/labs/{id}/professors`, `DELETE /api/labs/{id}/professors/{professorId}`, and `GET /api/labs/{id}/professors`) |
 | 12 Dec 2026 | All Section 5 lab session endpoints (`POST /api/sessions`, `GET /api/sessions`, `GET /api/sessions/{id}`, `PUT /api/sessions/{id}`, `DELETE /api/sessions/{id}`, `GET /api/students/{rollNo}/sessions`) and all Section 7 experiment endpoints (`POST /api/subjects/{subjectName}/experiments`, `GET /api/subjects/{subjectName}/experiments`, `PUT /api/experiments/{id}`) |
-| 13 Dec 2026 | All Section 8 marks and audit log endpoints (`PUT /api/experiments/{id}/marks/{rollNo}`, `POST /api/experiments/{id}/marks`, `GET /api/students/{rollNo}/marks`, `GET /api/experiments/{id}/marks`, `GET /api/marks/{id}/history`, and `GET /api/students/{rollNo}/experiments/remaining`) |
+| 13 Dec 2026 | All Section 8 marks and audit log endpoints (`PUT /api/experiments/{id}/marks/{rollNo}`, `POST /api/experiments/{id}/marks`, `GET /api/students/{rollNo}/marks`, `GET /api/experiments/{id}/marks`, `GET /api/marks/{id}/history`, `GET /api/students/{rollNo}/experiments/remaining`), all Section 6 attendance endpoints (`GET /api/sessions/{id}/roster`, `POST /api/sessions/{id}/attendance`, `PUT /api/sessions/{id}/attendance`, `GET /api/sessions/{id}/attendance`, `GET /api/students/{rollNo}/attendance`, `GET /api/batches/{id}/attendance`), and local zero-login frontend workbench integration |
 
 ## Before considering an endpoint complete
 
