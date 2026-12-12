@@ -93,7 +93,7 @@ CREATE TABLE attendance (
     lab_session_id BIGINT      NOT NULL REFERENCES lab_session (id),
     student_id     BIGINT      NOT NULL REFERENCES student (id),
     status         VARCHAR(7)  NOT NULL,
-    marked_by      BIGINT      NOT NULL REFERENCES users (id),   -- the account that marked it
+    marked_by      BIGINT      NOT NULL REFERENCES lab_assistant (id),   -- the assistant that marked it
     marked_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT chk_attendance_status CHECK (status IN ('PRESENT', 'ABSENT')),
     CONSTRAINT uq_attendance_session_student UNIQUE (lab_session_id, student_id)

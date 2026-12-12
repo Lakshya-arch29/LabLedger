@@ -32,7 +32,7 @@ public class Attendance {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "marked_by", nullable = false)
-    private users markedBy;
+    private LabAssistant markedBy;
 
     @Column(name = "marked_at", nullable = false)
     private Instant markedAt;

@@ -1,0 +1,70 @@
+package com.labledger.controller;
+
+import com.labledger.dto.BatchAttendanceSummaryResponseDto;
+import com.labledger.dto.MarkAttendanceRequestDto;
+import com.labledger.dto.SessionAttendanceResponseDto;
+import com.labledger.dto.SessionRosterResponseDto;
+import com.labledger.dto.StudentAttendanceResponseDto;
+import com.labledger.service.AttendanceService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api")
+public class AttendanceController {
+
+    private final AttendanceService attendanceService;
+
+    public AttendanceController(AttendanceService attendanceService) {
+        this.attendanceService = attendanceService;
+    }
+
+    @GetMapping("/sessions/{id}/roster")
+    public ResponseEntity<SessionRosterResponseDto> getSessionRoster(@PathVariable Long id) {
+        return ResponseEntity.ok(attendanceService.getSessionRoster(id));
+    }
+
+    @PostMapping("/sessions/{id}/attendance")
+    public ResponseEntity<SessionAttendanceResponseDto> submitAttendance(
+            @PathVariable Long id,
+            @Valid @RequestBody MarkAttendanceRequestDto requestDto) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(attendanceService.submitAttendance(id, requestDto));
+    }
+
+    @PutMapping("/sessions/{id}/attendance")
+    public ResponseEntity<SessionAttendanceResponseDto> updateAttendance(
+            @PathVariable Long id,
+            @Valid @RequestBody MarkAttendanceRequestDto requestDto) {
+        return ResponseEntity.ok(attendanceService.updateAttendance(id, requestDto));
+    }
+
+    @GetMapping("/sessions/{id}/attendance")
+    public ResponseEntity<SessionAttendanceResponseDto> getSessionAttendance(@PathVariable Long id) {
+        return ResponseEntity.ok(attendanceService.getSessionAttendance(id));
+    }
+
+    @GetMapping("/students/{rollNo}/attendance")
+    public ResponseEntity<StudentAttendanceResponseDto> getStudentAttendance(
+            @PathVariable String rollNo,
+            @RequestParam(required = false) String subjectName) {
+        return ResponseEntity.ok(attendanceService.getStudentAttendance(rollNo, subjectName));
+    }
+
+    @GetMapping("/batches/{id}/attendance")
+    public ResponseEntity<BatchAttendanceSummaryResponseDto> getBatchAttendanceSummary(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long subjectId,
+            @RequestParam(required = false) String subjectName) {
+        return ResponseEntity.ok(attendanceService.getBatchAttendanceSummary(id, subjectId, subjectName));
+    }
+}

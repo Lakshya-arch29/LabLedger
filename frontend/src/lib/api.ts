@@ -1,0 +1,399 @@
+export interface FieldErrorItem {
+  field: string
+  rejectedValue: string | null
+  message: string
+}
+
+export interface ApiErrorBody {
+  timestamp?: string
+  status?: number
+  error?: string
+  message?: string
+  path?: string
+  fieldErrors?: FieldErrorItem[]
+}
+
+export class ApiError extends Error {
+  status: number
+  fieldErrors?: FieldErrorItem[]
+
+  constructor(status: number, message: string, fieldErrors?: FieldErrorItem[]) {
+    super(message)
+    this.status = status
+    this.fieldErrors = fieldErrors
+  }
+}
+
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(path, {
+    ...options,
+    headers: {
+      ...(options?.body ? { 'Content-Type': 'application/json' } : {}),
+      ...options?.headers,
+    },
+  })
+
+  if (res.status === 204) {
+    return undefined as T
+  }
+
+  const text = await res.text()
+  let parsed: unknown = null
+  if (text) {
+    try {
+      parsed = JSON.parse(text)
+    } catch {
+      parsed = text
+    }
+  }
+
+  if (!res.ok) {
+    if (parsed && typeof parsed === 'object') {
+      const err = parsed as ApiErrorBody
+      const details = err.fieldErrors?.length
+        ? err.fieldErrors.map((f) => `${f.field}: ${f.message}`).join('; ')
+        : ''
+      const msg = [err.message || err.error || `HTTP ${res.status}`, details].filter(Boolean).join(' — ')
+      throw new ApiError(res.status, msg, err.fieldErrors)
+    }
+    throw new ApiError(res.status, typeof parsed === 'string' && parsed ? parsed : `HTTP ${res.status}`)
+  }
+
+  return parsed as T
+}
+
+/* ---------- Types matching Spring Boot DTOs ---------- */
+
+export type RoleEnum = 'HOD' | 'PROFESSOR' | 'LAB_ASSISTANT' | 'STUDENT'
+export type AttendanceStatus = 'PRESENT' | 'ABSENT'
+
+export interface UserItem {
+  id: number
+  loginId: string
+  role: RoleEnum
+  active: boolean
+  createdAt: string
+}
+
+export interface CreateUserResponse {
+  loginId: string
+  passwordHash: string
+  role: RoleEnum
+  createdAt: string
+}
+
+export interface StudentItem {
+  loginId?: string
+  rollNo: string
+  name: string
+  batchName: string
+}
+
+export interface ProfessorItem {
+  loginId: string
+  facultyId: string
+  name: string
+  message?: string
+}
+
+export interface LabAssistantItem {
+  loginId: string
+  staffId: string
+  name: string
+  message?: string
+}
+
+export interface BatchItem {
+  id: number
+  name: string
+}
+
+export interface SubjectItem {
+  code: string
+  name: string
+}
+
+export interface LabItem {
+  name: string
+  assistant_Name?: string
+  Assistant_Name?: string
+  staff_id: string
+}
+
+export interface ProfessorLabItem {
+  professorId: number
+  professorName: string
+  facultyId: string
+}
+
+export interface LabSessionItem {
+  id: number
+  professorLabId: number
+  labId: number
+  labName: string
+  facultyId: string
+  professorName: string
+  batchId: number
+  batchName: string
+  subjectId: number
+  subjectCode: string
+  subjectName: string
+  sessionDate: string
+  startTime: string
+  endTime: string
+  message?: string
+}
+
+export interface ExperimentItem {
+  id: number
+  subjectId: number
+  subjectCode: string
+  subjectName: string
+  expNo: number
+  title: string
+  maxMarks: number
+  message?: string
+}
+
+export interface SessionRosterResponse {
+  sessionId: number
+  labName: string
+  batchName: string
+  subjectCode: string
+  subjectName: string
+  sessionDate: string
+  startTime: string
+  endTime: string
+  attendanceMarked: boolean
+  students: { rollNo: string; name: string }[]
+}
+
+export interface AttendanceRecord {
+  rollNo: string
+  studentName: string
+  status: AttendanceStatus
+  markedByStaffId: string
+  markedAt: string
+}
+
+export interface SessionAttendanceResponse {
+  sessionId: number
+  batchName: string
+  subjectCode: string
+  sessionDate: string
+  totalStudents: number
+  presentCount: number
+  absentCount: number
+  records: AttendanceRecord[]
+}
+
+export interface StudentAttendanceResponse {
+  rollNo: string
+  studentName: string
+  batchName: string
+  totalSessions: number
+  presentCount: number
+  absentCount: number
+  overallPercentage: number
+  subjects: {
+    subjectCode: string
+    subjectName: string
+    totalSessions: number
+    presentCount: number
+    absentCount: number
+    percentage: number
+  }[]
+}
+
+export interface BatchAttendanceSummaryResponse {
+  batchId: number
+  batchName: string
+  subjectCode: string | null
+  subjectName: string | null
+  students: {
+    rollNo: string
+    studentName: string
+    totalSessions: number
+    presentCount: number
+    absentCount: number
+    percentage: number
+  }[]
+}
+
+export interface MarkItem {
+  id: number | null
+  studentId: number
+  rollNo: string
+  studentName: string
+  batchName: string
+  experimentId: number
+  expNo: number
+  experimentTitle: string
+  subjectCode: string
+  subjectName: string
+  maxMarks: number
+  marksObtained: number | null
+  entered: boolean | null
+  enteredByStaffId: string | null
+  enteredByName: string | null
+  enteredAt: string | null
+  message?: string
+}
+
+export interface MarksAuditItem {
+  id: number
+  marksId: number
+  rollNo: string
+  studentName: string
+  experimentId: number
+  expNo: number
+  experimentTitle: string
+  subjectCode: string
+  subjectName: string
+  oldValue: number | null
+  newValue: number
+  changedByStaffId: string
+  changedByName: string
+  changedAt: string
+}
+
+/* ---------- API calls ---------- */
+
+export const api = {
+  // Users & profiles
+  getUsers: () => request<UserItem[]>('/api/users'),
+  createUser: (body: { loginId: string; role: RoleEnum }) =>
+    request<CreateUserResponse>('/api/users', { method: 'POST', body: JSON.stringify(body) }),
+
+  getStudents: () => request<StudentItem[]>('/api/students'),
+  getStudent: (rollNo: string) => request<StudentItem>(`/api/students/${encodeURIComponent(rollNo)}`),
+  createStudent: (body: { loginId: string; name: string }) =>
+    request<StudentItem>('/api/students', { method: 'POST', body: JSON.stringify(body) }),
+
+  getProfessors: () => request<ProfessorItem[]>('/api/professor'),
+  createProfessor: (body: { loginId: string; facultyId: string; name: string }) =>
+    request<ProfessorItem>('/api/professor', { method: 'POST', body: JSON.stringify(body) }),
+
+  getLabAssistants: () => request<LabAssistantItem[]>('/api/lab-assistants'),
+  createLabAssistant: (body: { loginId: string; staffId: string; name: string }) =>
+    request<LabAssistantItem>('/api/lab-assistants', { method: 'POST', body: JSON.stringify(body) }),
+
+  // Batches & subjects
+  getBatches: () => request<BatchItem[]>('/api/batch'),
+  getBatchStudents: (batchId: number) => request<StudentItem[]>(`/api/batch/${batchId}/students`),
+  getSubjects: () => request<SubjectItem[]>('/api/subject'),
+
+  // Labs
+  getLabs: () => request<LabItem[]>('/api/labs'),
+  createLab: (body: { name: string }) => request<LabItem>('/api/labs', { method: 'POST', body: JSON.stringify(body) }),
+  deleteLab: (name: string) => request<void>(`/api/labs/${encodeURIComponent(name)}`, { method: 'DELETE' }),
+  changeLabAssistant: (labName: string, staffId: string) =>
+    request<LabItem>(`/api/labs/${encodeURIComponent(labName)}/assistant/${encodeURIComponent(staffId)}`, {
+      method: 'PUT',
+    }),
+  getLabProfessors: (labName: string) =>
+    request<ProfessorLabItem[]>(`/api/labs/${encodeURIComponent(labName)}/professors`),
+  assignProfessorToLab: (labName: string, facultyId: string) =>
+    request<ProfessorLabItem>(`/api/labs/${encodeURIComponent(labName)}/${encodeURIComponent(facultyId)}`, {
+      method: 'POST',
+    }),
+  removeProfessorFromLab: (labName: string, facultyId: string) =>
+    request<void>(`/api/labs/${encodeURIComponent(labName)}/professors/${encodeURIComponent(facultyId)}`, {
+      method: 'DELETE',
+    }),
+
+  // Lab sessions
+  getSessions: (filters?: { labId?: string; batchId?: string; date?: string }) => {
+    const params = new URLSearchParams()
+    if (filters?.labId) params.set('labId', filters.labId)
+    if (filters?.batchId) params.set('batchId', filters.batchId)
+    if (filters?.date) params.set('date', filters.date)
+    const qs = params.toString()
+    return request<LabSessionItem[]>(`/api/sessions${qs ? `?${qs}` : ''}`)
+  },
+  getSession: (id: number) => request<LabSessionItem>(`/api/sessions/${id}`),
+  createSession: (body: {
+    faculty_id: string
+    lab_name?: string
+    batch_name: string
+    subject_name: string
+    sessionDate: string
+    startTime: string
+    endTime: string
+  }) => request<LabSessionItem>('/api/sessions', { method: 'POST', body: JSON.stringify(body) }),
+  updateSession: (
+    id: number,
+    body: {
+      faculty_id: string
+      lab_name?: string
+      batch_name: string
+      subject_name: string
+      sessionDate: string
+      startTime: string
+      endTime: string
+    },
+  ) => request<LabSessionItem>(`/api/sessions/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+  deleteSession: (id: number) => request<void>(`/api/sessions/${id}`, { method: 'DELETE' }),
+  getStudentSessions: (rollNo: string) =>
+    request<LabSessionItem[]>(`/api/students/${encodeURIComponent(rollNo)}/sessions`),
+
+  // Attendance
+  getSessionRoster: (sessionId: number) => request<SessionRosterResponse>(`/api/sessions/${sessionId}/roster`),
+  submitAttendance: (sessionId: number, body: { staffId: string; records: { rollNo: string; status: AttendanceStatus }[] }) =>
+    request<SessionAttendanceResponse>(`/api/sessions/${sessionId}/attendance`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  updateAttendance: (sessionId: number, body: { staffId: string; records: { rollNo: string; status: AttendanceStatus }[] }) =>
+    request<SessionAttendanceResponse>(`/api/sessions/${sessionId}/attendance`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
+  getSessionAttendance: (sessionId: number) =>
+    request<SessionAttendanceResponse>(`/api/sessions/${sessionId}/attendance`),
+  getStudentAttendance: (rollNo: string, subjectName?: string) => {
+    const qs = subjectName?.trim() ? `?subjectName=${encodeURIComponent(subjectName.trim())}` : ''
+    return request<StudentAttendanceResponse>(`/api/students/${encodeURIComponent(rollNo)}/attendance${qs}`)
+  },
+  getBatchAttendance: (batchId: number, subjectName?: string) => {
+    const qs = subjectName?.trim() ? `?subjectName=${encodeURIComponent(subjectName.trim())}` : ''
+    return request<BatchAttendanceSummaryResponse>(`/api/batches/${batchId}/attendance${qs}`)
+  },
+
+  // Experiments
+  getExperiments: (subjectName: string) =>
+    request<ExperimentItem[]>(`/api/subjects/${encodeURIComponent(subjectName)}/experiments`),
+  addExperiment: (subjectName: string, body: { exp_no: number; title: string; max_marks: number }) =>
+    request<ExperimentItem>(`/api/subjects/${encodeURIComponent(subjectName)}/experiments`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  updateExperiment: (id: number, body: { exp_no: number; title: string; max_marks: number }) =>
+    request<ExperimentItem>(`/api/experiments/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+
+  // Marks & audit
+  putSingleMark: (experimentId: number, rollNo: string, body: { marksObtained: number; staffId: string }) =>
+    request<MarkItem>(`/api/experiments/${experimentId}/marks/${encodeURIComponent(rollNo)}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
+  bulkEnterMarks: (
+    experimentId: number,
+    body: { staffId: string; batchName?: string; entries: { rollNo: string; marksObtained: number }[] },
+  ) =>
+    request<MarkItem[]>(`/api/experiments/${experimentId}/marks`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  getStudentMarks: (rollNo: string, subjectName?: string) => {
+    const qs = subjectName?.trim() ? `?subjectName=${encodeURIComponent(subjectName.trim())}` : ''
+    return request<MarkItem[]>(`/api/students/${encodeURIComponent(rollNo)}/marks${qs}`)
+  },
+  getExperimentMarksByBatch: (experimentId: number, batchName: string) =>
+    request<MarkItem[]>(`/api/experiments/${experimentId}/marks?batchName=${encodeURIComponent(batchName)}`),
+  getMarkHistory: (marksId: number) => request<MarksAuditItem[]>(`/api/marks/${marksId}/history`),
+  getRemainingExperiments: (rollNo: string, subjectName?: string) => {
+    const qs = subjectName?.trim() ? `?subjectName=${encodeURIComponent(subjectName.trim())}` : ''
+    return request<ExperimentItem[]>(`/api/students/${encodeURIComponent(rollNo)}/experiments/remaining${qs}`)
+  },
+}
