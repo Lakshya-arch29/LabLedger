@@ -40,21 +40,21 @@
 | POST | `/api/labs` | HOD | Create a lab with its one assistant | Implemented | 9 Dec 2026 |
 | GET | `/api/labs` | HOD, Professor, Assistant | List labs | Implemented | 9 Dec 2026 |
 | GET | `/api/labs/{id}` | HOD, Professor, Assistant | View one lab | Implemented | 9 Dec 2026 |
-| PUT | `/api/labs/{id}/assistant` | HOD | Change the lab's assistant | Pending | — |
-| POST | `/api/labs/{id}/professors` | HOD | Assign a professor (creates `professor_lab`) | Pending | — |
-| DELETE | `/api/labs/{id}/professors/{professorId}` | HOD | Remove a professor assignment | Pending | — |
-| GET | `/api/labs/{id}/professors` | HOD, Professor, Assistant | List professors assigned to a lab | Pending | — |
+| PUT | `/api/labs/{id}/assistant` | HOD | Change the lab's assistant | Implemented | 10 Dec 2026 |
+| POST | `/api/labs/{id}/professors` | HOD | Assign a professor (creates `professor_lab`) | Implemented | 10 Dec 2026 |
+| DELETE | `/api/labs/{id}/professors/{professorId}` | HOD | Remove a professor assignment | Implemented | 10 Dec 2026 |
+| GET | `/api/labs/{id}/professors` | HOD, Professor, Assistant | List professors assigned to a lab | Implemented | 10 Dec 2026 |
 
 ## 5. Lab sessions
 
 | Method | Endpoint | Who | Purpose | Status | Implemented |
 |---|---|---|---|---|---|
-| POST | `/api/sessions` | Assistant (own labs), HOD | Create a session; service checks for overlapping sessions in the lab | Pending | — |
-| GET | `/api/sessions` | Staff | List/filter sessions with `?labId=&batchId=&date=` | Pending | — |
-| GET | `/api/sessions/{id}` | Staff | Get one session | Pending | — |
-| PUT | `/api/sessions/{id}` | Assistant, HOD | Update a session (before attendance exists) | Pending | — |
-| DELETE | `/api/sessions/{id}` | Assistant, HOD | Delete a session (before attendance exists) | Pending | — |
-| GET | `/api/students/{rollNo}/sessions` | Student (own), Staff | Get a student's sessions through their batch | Pending | — |
+| POST | `/api/sessions` | Assistant (own labs), HOD | Create a session; service checks for overlapping sessions in the lab | Implemented | 12 Dec 2026 |
+| GET | `/api/sessions` | Staff | List/filter sessions with `?labId=&batchId=&date=` | Implemented | 12 Dec 2026 |
+| GET | `/api/sessions/{id}` | Staff | Get one session | Implemented | 12 Dec 2026 |
+| PUT | `/api/sessions/{id}` | Assistant, HOD | Update a session (before attendance exists) | Implemented | 12 Dec 2026 |
+| DELETE | `/api/sessions/{id}` | Assistant, HOD | Delete a session (before attendance exists) | Implemented | 12 Dec 2026 |
+| GET | `/api/students/{rollNo}/sessions` | Student (own), Staff | Get a student's sessions through their batch | Implemented | 12 Dec 2026 |
 
 ## 6. Attendance
 
@@ -95,6 +95,8 @@
 | 7 Dec 2026 | `GET /api/users`, `PATCH /api/users/{id}/active`, `POST /api/users/{id}/reset-password`, `GET /api/students/{rollNo}`, and `POST /api/professors` |
 | 8 Dec 2026 | `GET /api/professors`, `POST /api/lab-assistants`, and `GET /api/lab-assistants` |
 | 9 Dec 2026 | All batches and subjects endpoints; first three lab endpoints (`POST /api/labs`, `GET /api/labs`, and `GET /api/labs/{id}`) |
+| 10 Dec 2026 | Remaining Section 4 lab endpoints (`PUT /api/labs/{id}/assistant`, `POST /api/labs/{id}/professors`, `DELETE /api/labs/{id}/professors/{professorId}`, and `GET /api/labs/{id}/professors`) |
+| 12 Dec 2026 | All Section 5 lab session endpoints (`POST /api/sessions`, `GET /api/sessions`, `GET /api/sessions/{id}`, `PUT /api/sessions/{id}`, `DELETE /api/sessions/{id}`, and `GET /api/students/{rollNo}/sessions`) |
 
 ## Before considering an endpoint complete
 
