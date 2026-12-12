@@ -4,6 +4,7 @@ import com.labledger.entity.student;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,4 +21,10 @@ public interface StudentRepository extends JpaRepository<student, Long> {
     Optional<student> findByRollNoWithDetails(@Param("rollNo") String rollNo);
 
     List<student> findByBatch_id(Long id);
+
+    @Query("SELECT s FROM student s JOIN FETCH s.batch WHERE s.batch.id = :batchId ORDER BY s.id ASC")
+    List<student> findByBatchIdWithDetails(@Param("batchId") Long batchId);
+
+    @Query("SELECT s FROM student s JOIN FETCH s.batch WHERE s.rollNo IN :rollNos")
+    List<student> findByRollNoInWithDetails(@Param("rollNos") Collection<String> rollNos);
 }

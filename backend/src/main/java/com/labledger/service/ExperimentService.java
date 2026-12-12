@@ -87,7 +87,7 @@ public class ExperimentService {
         return entityToResponse(updated, "Experiment updated successfully");
     }
 
-    private subject resolveSubjectByNameWithCodeFallback(String subjectName) {
+    public subject resolveSubjectByNameWithCodeFallback(String subjectName) {
         if (subjectName == null || subjectName.isBlank()) {
             throw new InvalidRequestException("Subject name is required");
         }
@@ -107,7 +107,7 @@ public class ExperimentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Subject not found: " + normalized));
     }
 
-    private ExperimentResponseDto entityToResponse(Experiment experiment, String message) {
+    public ExperimentResponseDto entityToResponse(Experiment experiment, String message) {
         subject subj = experiment.getSubject();
         return ExperimentResponseDto.builder()
                 .id(experiment.getId())

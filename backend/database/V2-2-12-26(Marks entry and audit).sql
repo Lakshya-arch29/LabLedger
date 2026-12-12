@@ -17,7 +17,7 @@ CREATE TABLE marks (
     student_id     BIGINT      NOT NULL REFERENCES student (id),
     experiment_id  BIGINT      NOT NULL REFERENCES experiment (id),
     marks_obtained SMALLINT    NOT NULL,
-    entered_by     BIGINT      NOT NULL REFERENCES users (id),
+    entered_by     BIGINT      NOT NULL REFERENCES lab_assistant (id),
     entered_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT chk_marks_nonnegative CHECK (marks_obtained >= 0),
     CONSTRAINT uq_marks_student_experiment UNIQUE (student_id, experiment_id)
@@ -31,7 +31,7 @@ CREATE TABLE marks_audit_log (
     marks_id   BIGINT      NOT NULL REFERENCES marks (id),
     old_value  SMALLINT,                               -- NULL when first entered
     new_value  SMALLINT    NOT NULL,
-    changed_by BIGINT      NOT NULL REFERENCES users (id),
+    changed_by BIGINT      NOT NULL REFERENCES lab_assistant (id),
     changed_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_audit_marks ON marks_audit_log (marks_id);

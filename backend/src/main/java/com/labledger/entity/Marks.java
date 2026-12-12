@@ -37,7 +37,7 @@ public class Marks {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "entered_by", nullable = false)
-    private users enteredBy;
+    private LabAssistant enteredBy;
 
     @Column(name = "entered_at", nullable = false)
     private Instant enteredAt;

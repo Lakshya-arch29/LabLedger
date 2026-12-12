@@ -78,12 +78,12 @@
 
 | Method | Endpoint | Who | Purpose | Status | Implemented |
 |---|---|---|---|---|---|
-| PUT | `/api/experiments/{id}/marks/{rollNo}` | Assistant only | Enter or change one student's marks (writes the audit row) | Pending | — |
-| POST | `/api/experiments/{id}/marks` | Assistant only | Bulk marks entry for a batch | Pending | — |
-| GET | `/api/students/{rollNo}/marks` | Student (own), Staff | Get all marks for a student | Pending | — |
-| GET | `/api/experiments/{id}/marks?batchId=` | Staff | Get marks for one experiment across a batch | Pending | — |
-| GET | `/api/marks/{id}/history` | HOD, Professor | Get the audit trail for one mark | Pending | — |
-| GET | `/api/students/{rollNo}/experiments/remaining` | Student (own), Staff | List experiments with no marks yet | Pending | — |
+| PUT | `/api/experiments/{id}/marks/{rollNo}` | Assistant only | Enter or change one student's marks (writes the audit row) | Implemented | 13 Dec 2026 |
+| POST | `/api/experiments/{id}/marks` | Assistant only | Initial bulk marks entry for a batch (rejects existing marks) | Implemented | 13 Dec 2026 |
+| GET | `/api/students/{rollNo}/marks` | Student (own), Staff | Get all marks for a student (optional `?subjectName=`) | Implemented | 13 Dec 2026 |
+| GET | `/api/experiments/{id}/marks?batchId=&batchName=` | Staff | Get marks for one experiment across a batch (includes ungraded students) | Implemented | 13 Dec 2026 |
+| GET | `/api/marks/{id}/history` | HOD, Professor | Get the audit trail for one mark | Implemented | 13 Dec 2026 |
+| GET | `/api/students/{rollNo}/experiments/remaining` | Student (own), Staff | List experiments with no marks yet (optional `?subjectName=`) | Implemented | 13 Dec 2026 |
 
 ---
 
@@ -97,6 +97,7 @@
 | 9 Dec 2026 | All batches and subjects endpoints; first three lab endpoints (`POST /api/labs`, `GET /api/labs`, and `GET /api/labs/{id}`) |
 | 10 Dec 2026 | Remaining Section 4 lab endpoints (`PUT /api/labs/{id}/assistant`, `POST /api/labs/{id}/professors`, `DELETE /api/labs/{id}/professors/{professorId}`, and `GET /api/labs/{id}/professors`) |
 | 12 Dec 2026 | All Section 5 lab session endpoints (`POST /api/sessions`, `GET /api/sessions`, `GET /api/sessions/{id}`, `PUT /api/sessions/{id}`, `DELETE /api/sessions/{id}`, `GET /api/students/{rollNo}/sessions`) and all Section 7 experiment endpoints (`POST /api/subjects/{subjectName}/experiments`, `GET /api/subjects/{subjectName}/experiments`, `PUT /api/experiments/{id}`) |
+| 13 Dec 2026 | All Section 8 marks and audit log endpoints (`PUT /api/experiments/{id}/marks/{rollNo}`, `POST /api/experiments/{id}/marks`, `GET /api/students/{rollNo}/marks`, `GET /api/experiments/{id}/marks`, `GET /api/marks/{id}/history`, and `GET /api/students/{rollNo}/experiments/remaining`) |
 
 ## Before considering an endpoint complete
 
