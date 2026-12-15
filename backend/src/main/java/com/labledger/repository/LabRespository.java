@@ -13,4 +13,6 @@ public interface LabRespository extends JpaRepository<Lab,Long> {
     boolean existsByName(String name);
 
     Optional<Lab> findByName(String name);
+
+    List<Lab> findAllByAssistantId(Long assistantId);
 }

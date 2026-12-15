@@ -8,6 +8,7 @@ import com.labledger.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,6 +27,7 @@ public class UserController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('HOD')")
     ResponseEntity<?> createUser(@Valid @RequestBody CreateUserRequestDto createuserRequestDto) {
 
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -33,7 +35,7 @@ public class UserController {
     }
 
     @GetMapping
-
+    @PreAuthorize("hasRole('HOD')")
     public ResponseEntity<?> getAllActiveUsers() {
 
 
@@ -41,6 +43,7 @@ public class UserController {
     }
 
     @GetMapping("/{id}/active")
+    @PreAuthorize("hasRole('HOD')")
     public ResponseEntity<Boolean> getStatusbyId(@PathVariable Long id) {
 
         Optional<Boolean> status = userService.getStatusbyId(id); // null means no
@@ -53,12 +56,14 @@ public class UserController {
         return ResponseEntity.ok(status.get());
     }
     @PatchMapping("/{loginId}/{oldPassword}/{newPassword}")
+    @PreAuthorize("hasRole('HOD') or #loginId == authentication.name")
     String changeDefaultPassword(@PathVariable String loginId,
                                  @PathVariable String oldPassword,
                                  @PathVariable String newPassword) {
         return userService.changeDefaultPassword(loginId, oldPassword, newPassword);
     }
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('HOD')")
     public ResponseEntity<CreateUserResponseDto> getUserById(@PathVariable Long id) {
 
         Optional<CreateUserResponseDto> createUserResponseDto = userService.getUserById(id);
@@ -70,6 +75,7 @@ public class UserController {
         return ResponseEntity.ok(createUserResponseDto.get());
     }
     @PatchMapping("/{loginId}/{password}")
+    @PreAuthorize("hasRole('HOD')")
     public String InactiveAUser(@PathVariable String loginId,@PathVariable String password) {
         return userService.disableAuser(loginId,password);
     }

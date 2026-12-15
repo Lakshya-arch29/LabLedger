@@ -6,6 +6,7 @@ import com.labledger.exception.UserNotFoundException;
 import com.labledger.service.BatchService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,6 +22,7 @@ public class BatchController {
         this.batchService = batchService;
     }
     @GetMapping
+    @PreAuthorize("hasAnyRole('HOD', 'PROFESSOR', 'LAB_ASSISTANT')")
     ResponseEntity<?> getAllBatches() {
         try {
             List<Batch> b = batchService.getAllBatches();
@@ -33,6 +35,7 @@ public class BatchController {
 
     }
     @GetMapping("/{batch_id}/students")
+    @PreAuthorize("hasAnyRole('HOD', 'PROFESSOR', 'LAB_ASSISTANT')")
     ResponseEntity<?> getBatchRoster(@PathVariable Long batch_id) {
         try {
             return ResponseEntity.status(HttpStatus.FOUND).body(batchService.BatchRoster(batch_id));

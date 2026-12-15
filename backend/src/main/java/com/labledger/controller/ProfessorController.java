@@ -5,6 +5,7 @@ import com.labledger.dto.CreateProfessorResponseDto;
 import com.labledger.service.ProfessorService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -24,6 +25,7 @@ public class ProfessorController {
 
 
     @PostMapping
+    @PreAuthorize("hasRole('HOD')")
     ResponseEntity<?> createProfessor(@RequestBody CreateProfessorRequestDto dto) {
         try {
             CreateProfessorResponseDto response = ProfessorService.createProfessor(dto);
@@ -38,6 +40,7 @@ public class ProfessorController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('HOD')")
     ResponseEntity<List<CreateProfessorResponseDto>> getAllProfessors() {
         return ResponseEntity.ok(ProfessorService.getAllProfessors());
     }

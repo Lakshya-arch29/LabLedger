@@ -9,6 +9,7 @@ import com.labledger.service.MarksService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,6 +32,7 @@ public class MarksController {
     }
 
     @PutMapping("/experiments/{id}/marks/{rollNo}")
+    @PreAuthorize("hasRole('LAB_ASSISTANT') and @authz.isCurrentAssistantStaffId(#requestDto.staffId, authentication)")
     public ResponseEntity<MarkResponseDto> enterOrUpdateMark(
             @PathVariable Long id,
             @PathVariable String rollNo,
@@ -39,6 +41,7 @@ public class MarksController {
     }
 
     @PostMapping("/experiments/{id}/marks")
+    @PreAuthorize("hasRole('LAB_ASSISTANT') and @authz.isCurrentAssistantStaffId(#requestDto.staffId, authentication)")
     public ResponseEntity<List<MarkResponseDto>> bulkEnterMarks(
             @PathVariable Long id,
             @Valid @RequestBody BulkMarksRequestDto requestDto) {
@@ -46,6 +49,7 @@ public class MarksController {
     }
 
     @GetMapping("/students/{rollNo}/marks")
+    @PreAuthorize("hasAnyRole('HOD', 'PROFESSOR', 'LAB_ASSISTANT') or (hasRole('STUDENT') and @authz.isSelfStudent(#rollNo, authentication))")
     public ResponseEntity<List<MarkResponseDto>> getStudentMarks(
             @PathVariable String rollNo,
             @RequestParam(required = false) String subjectName) {
@@ -53,6 +57,7 @@ public class MarksController {
     }
 
     @GetMapping("/experiments/{id}/marks")
+    @PreAuthorize("hasAnyRole('HOD', 'PROFESSOR', 'LAB_ASSISTANT')")
     public ResponseEntity<List<MarkResponseDto>> getExperimentMarksByBatch(
             @PathVariable Long id,
             @RequestParam(required = false) Long batchId,
@@ -61,11 +66,13 @@ public class MarksController {
     }
 
     @GetMapping("/marks/{id}/history")
+    @PreAuthorize("hasAnyRole('HOD', 'PROFESSOR')")
     public ResponseEntity<List<MarksAuditLogResponseDto>> getMarkHistory(@PathVariable Long id) {
         return ResponseEntity.ok(marksService.getMarkHistory(id));
     }
 
     @GetMapping("/students/{rollNo}/experiments/remaining")
+    @PreAuthorize("hasAnyRole('HOD', 'PROFESSOR', 'LAB_ASSISTANT') or (hasRole('STUDENT') and @authz.isSelfStudent(#rollNo, authentication))")
     public ResponseEntity<List<ExperimentResponseDto>> getRemainingExperiments(
             @PathVariable String rollNo,
             @RequestParam(required = false) String subjectName) {

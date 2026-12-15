@@ -7,6 +7,7 @@ import com.labledger.service.ExperimentService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,6 +29,7 @@ public class ExperimentController {
     }
 
     @PostMapping("/subjects/{subjectName}/experiments")
+    @PreAuthorize("hasAnyRole('HOD', 'PROFESSOR')")
     public ResponseEntity<ExperimentResponseDto> addExperiment(
             @PathVariable String subjectName,
             @Valid @RequestBody CreateExperimentRequestDto requestDto) {
@@ -36,12 +38,14 @@ public class ExperimentController {
     }
 
     @GetMapping("/subjects/{subjectName}/experiments")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<ExperimentResponseDto>> getExperimentsBySubject(
             @PathVariable String subjectName) {
         return ResponseEntity.ok(experimentService.getExperimentsBySubject(subjectName));
     }
 
     @PutMapping("/experiments/{id}")
+    @PreAuthorize("hasAnyRole('HOD', 'PROFESSOR')")
     public ResponseEntity<ExperimentResponseDto> updateExperiment(
             @PathVariable Long id,
             @Valid @RequestBody UpdateExperimentRequestDto requestDto) {
