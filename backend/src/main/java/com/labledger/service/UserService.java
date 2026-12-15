@@ -22,7 +22,7 @@ public class UserService {
     }
 
     public CreateUserResponseDto createNewUser(CreateUserRequestDto dto) {
-        if (userRespository.existsByLoginId(dto.getLoginId())) {
+        if (userRespository.existsByUsername(dto.getUsername())) {
             throw new DuplicateResourceException("User Already exists");
             // we get object of the  DuplicateResourceException then in genericexceptionhandler
             // the system looks for method which handles this type of exception
@@ -37,18 +37,19 @@ public class UserService {
 
     public CreateUserResponseDto EntitytoResponse(users u) {
         CreateUserResponseDto response = new CreateUserResponseDto();
-        response.setLoginId(u.getLoginId());
+        response.setUsername(u.getUsername());
         response.setCreatedAt(u.getCreatedAt());    // filled by @PrePersist during save()
         response.setRole(u.getRole());
-        response.setPasswordHash(u.getPasswordHash());
+       response.setMessage("user Created : " +
+               "Note : Passoword is same as assigend Username , please change it later ");
         return response;
     }
 
     public users maptoEntity(CreateUserRequestDto createUserRequestDto) {
         users u = new users();
         u.setActive(true);
-       u.setLoginId(createUserRequestDto.getLoginId());
-       u.setPasswordHash(createUserRequestDto.getLoginId());
+       u.setUsername(createUserRequestDto.getUsername());
+       u.setPasswordHash(createUserRequestDto.getUsername());
        u.setRole(createUserRequestDto.getRole());
 
           return u;

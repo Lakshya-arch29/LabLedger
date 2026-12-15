@@ -9,25 +9,26 @@ import java.time.Instant;
 
 public class CreateUserResponseDto {
     @NotNull
-    private String loginId;
-    private String passwordHash;
+    private String Username;
+
     private RoleEnum role;
     private Instant createdAt;
+    private String message;
 
-    public String getLoginId() {
-        return loginId;
+    public String getUsername() {
+        return Username;
     }
 
-    public void setLoginId(String loginId) {
-        this.loginId = loginId;
+    public void setUsername(String username) {
+        Username = username;
     }
 
-    public String getPasswordHash() {
-        return passwordHash;
+    public String getMessage() {
+        return message;
     }
 
-    public void setPasswordHash(String passwordHash) {
-        this.passwordHash = passwordHash;
+    public void setMessage(String message) {
+        this.message = message;
     }
 
     public RoleEnum getRole() {

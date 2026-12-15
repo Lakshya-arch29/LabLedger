@@ -18,8 +18,8 @@ public class users {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "login_id", nullable = false, unique = true, length = 40)
-    private String loginId;
+    @Column(name = "username", nullable = false, unique = true)
+    private String username;
 
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
@@ -47,12 +47,12 @@ public class users {
         this.id = id;
     }
 
-    public String getLoginId() {
-        return loginId;
+    public String getUsername() {
+        return username;
     }
 
-    public void setLoginId(String loginId) {
-        this.loginId = loginId;
+    public void setUsername(String username) {
+        this.username = username;
     }
 
     public String getPasswordHash() {
