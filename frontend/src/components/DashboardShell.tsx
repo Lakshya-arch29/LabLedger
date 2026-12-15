@@ -21,6 +21,7 @@ interface DashboardShellProps<Id extends string> {
   onSelect: (id: Id) => void
   theme: ThemeMode
   onToggleTheme: () => void
+  onOpenWorkbench?: () => void
   onSignOut: () => void
   children: ReactNode
 }
@@ -34,6 +35,7 @@ export default function DashboardShell<Id extends string>({
   onSelect,
   theme,
   onToggleTheme,
+  onOpenWorkbench,
   onSignOut,
   children,
 }: DashboardShellProps<Id>) {
@@ -62,6 +64,15 @@ export default function DashboardShell<Id extends string>({
                 <p className="font-mono text-[10px] tracking-[0.08em] uppercase text-ink-faint">{user.caption}</p>
               </div>
             </div>
+            {onOpenWorkbench && (
+              <button
+                type="button"
+                onClick={onOpenWorkbench}
+                className="h-9 px-3 border border-rule text-[12px] text-ink-muted hover:text-ink hover:bg-well transition-colors cursor-pointer"
+              >
+                API Workbench
+              </button>
+            )}
             <ThemeToggle theme={theme} onToggle={onToggleTheme} />
             <button
               type="button"

@@ -48,12 +48,16 @@ interface LabAssistantPageProps {
   session: VerifiedSession
   theme: ThemeMode
   onToggleTheme: () => void
+  onOpenWorkbench?: () => void
   onSignOut: () => void
 }
 
-export default function LabAssistantPage({ session, theme, onToggleTheme, onSignOut }: LabAssistantPageProps) {
+export default function LabAssistantPage({ session, theme, onToggleTheme, onOpenWorkbench, onSignOut }: LabAssistantPageProps) {
   const [active, setActive] = useState<SectionId>('profile')
   const [entrySessionId, setEntrySessionId] = useState<string | null>(null)
+  const displayName = session.user?.name || session.user?.username || LAB_ASSISTANT.fullName
+  const displayInitials = displayName.slice(0, 2).toUpperCase()
+  const displayStaffId = session.user?.staffId || LAB_ASSISTANT.staffId
   useLedgerVersion()
 
   useEffect(() => {
@@ -73,8 +77,8 @@ export default function LabAssistantPage({ session, theme, onToggleTheme, onSign
 
   return (
     <DashboardShell
-      user={{ name: LAB_ASSISTANT.fullName, initials: LAB_ASSISTANT.initials, caption: `Lab Assistant · ${LAB_ASSISTANT.staffId}` }}
-      greetingName={LAB_ASSISTANT.fullName.split(' ')[0]}
+      user={{ name: displayName, initials: displayInitials, caption: `Lab Assistant · ${displayStaffId}` }}
+      greetingName={displayName.split(' ')[0]}
       navLabel="Lab assistant sections"
       sections={SECTIONS.map((s) => ({ ...s, badge: badges[s.id] }))}
       active={active}
@@ -84,18 +88,19 @@ export default function LabAssistantPage({ session, theme, onToggleTheme, onSign
       }}
       theme={theme}
       onToggleTheme={onToggleTheme}
+      onOpenWorkbench={onOpenWorkbench}
       onSignOut={onSignOut}
     >
       {active === 'profile' && (
         <ProfileCard
-          name={LAB_ASSISTANT.fullName}
-          initials={LAB_ASSISTANT.initials}
-          idLine={LAB_ASSISTANT.staffId}
+          name={displayName}
+          initials={displayInitials}
+          idLine={displayStaffId}
           tag="Lab staff"
           badge="Verified lab staff"
           fields={[
-            { label: 'Full name', value: LAB_ASSISTANT.fullName },
-            { label: 'Staff ID', value: LAB_ASSISTANT.staffId, mono: true },
+            { label: 'Full name', value: displayName },
+            { label: 'Staff ID', value: displayStaffId, mono: true },
             { label: 'Designation', value: LAB_ASSISTANT.designation },
             { label: 'Department', value: LAB_ASSISTANT.department },
             { label: 'Labs assigned', value: LAB_ASSISTANT.labs.join(', ') },

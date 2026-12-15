@@ -24,22 +24,26 @@ interface HodPageProps {
   session: VerifiedSession
   theme: ThemeMode
   onToggleTheme: () => void
+  onOpenWorkbench?: () => void
   onSignOut: () => void
 }
 
-export default function HodPage({ session, theme, onToggleTheme, onSignOut }: HodPageProps) {
+export default function HodPage({ session, theme, onToggleTheme, onOpenWorkbench, onSignOut }: HodPageProps) {
   const [accounts, setAccounts] = useState<Account[]>([])
   const [active, setActive] = useState<SectionId>('profile')
+  const displayName = session.user?.name || session.user?.username || HOD.fullName
+  const displayInitials = displayName.slice(0, 2).toUpperCase()
   return (
     <DashboardShell
-      user={{ name: HOD.fullName, initials: HOD.initials, caption: 'Head of Department' }}
-      greetingName={HOD.fullName.replace('Dr. ', '')}
+      user={{ name: displayName, initials: displayInitials, caption: 'Head of Department' }}
+      greetingName={displayName.replace('Dr. ', '')}
       navLabel="HOD sections"
       sections={SECTIONS}
       active={active}
       onSelect={setActive}
       theme={theme}
       onToggleTheme={onToggleTheme}
+      onOpenWorkbench={onOpenWorkbench}
       onSignOut={onSignOut}
     >
       {active === 'overview' && (
@@ -50,14 +54,14 @@ export default function HodPage({ session, theme, onToggleTheme, onSignOut }: Ho
       {active === 'audit' && <AuditSection />}
       {active === 'profile' && (
         <ProfileCard
-          name={HOD.fullName}
-          initials={HOD.initials}
-          idLine={HOD.hodId}
+          name={displayName}
+          initials={displayInitials}
+          idLine={session.user?.username || HOD.hodId}
           tag="HOD"
           badge="Verified admin"
           fields={[
-            { label: 'Full name', value: HOD.fullName },
-            { label: 'HOD ID', value: HOD.hodId, mono: true },
+            { label: 'Full name', value: displayName },
+            { label: 'Username', value: session.user?.username || HOD.hodId, mono: true },
             { label: 'Designation', value: HOD.designation },
             { label: 'Department', value: HOD.department },
             { label: 'Batches overseen', value: BATCHES.map((b) => b.id).join(', ') },

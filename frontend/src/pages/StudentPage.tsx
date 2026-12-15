@@ -47,13 +47,17 @@ interface StudentPageProps {
   session: VerifiedSession
   theme: ThemeMode
   onToggleTheme: () => void
+  onOpenWorkbench?: () => void
   onSignOut: () => void
 }
 
-export default function StudentPage({ session, theme, onToggleTheme, onSignOut }: StudentPageProps) {
+export default function StudentPage({ session, theme, onToggleTheme, onOpenWorkbench, onSignOut }: StudentPageProps) {
   const [active, setActive] = useState<SectionId>('profile')
   const profile = STUDENT_PROFILE
-  const firstName = profile.fullName.split(' ')[0]
+  const displayName = session.user?.name || session.user?.username || profile.fullName
+  const displayInitials = displayName.slice(0, 2).toUpperCase()
+  const displayBatch = session.user?.batchName || profile.batch
+  const firstName = displayName.split(' ')[0]
 
   const [readIds, setReadIds] = useState<Set<string>>(() => new Set(NOTICES.filter((n) => n.initiallyRead).map((n) => n.id)))
   const [votes, setVotes] = useState<Record<string, string>>({})
@@ -71,7 +75,7 @@ export default function StudentPage({ session, theme, onToggleTheme, onSignOut }
 
   return (
     <DashboardShell
-      user={{ name: profile.fullName, initials: profile.initials, caption: `Student · ${profile.batch}` }}
+      user={{ name: displayName, initials: displayInitials, caption: `Student · ${displayBatch}` }}
       greetingName={firstName}
       navLabel="Student sections"
       sections={SECTIONS.map((s) => ({ ...s, badge: badges[s.id] }))}
@@ -79,6 +83,7 @@ export default function StudentPage({ session, theme, onToggleTheme, onSignOut }
       onSelect={setActive}
       theme={theme}
       onToggleTheme={onToggleTheme}
+      onOpenWorkbench={onOpenWorkbench}
       onSignOut={onSignOut}
     >
       {active === 'profile' && <ProfileSection profile={profile} session={session} />}

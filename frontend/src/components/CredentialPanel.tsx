@@ -15,9 +15,11 @@ export function VerifiedReceipt({ session, onSignOut }: VerifiedReceiptProps) {
       </div>
 
       <h2 className="font-serif text-[26px] leading-tight text-ink font-normal">
-        {session.role.sampleName}
+        {session.user?.name || session.user?.username || session.role.sampleName}
       </h2>
-      <p className="mt-1 text-[13px] text-ink-muted">{session.role.sampleScope}</p>
+      <p className="mt-1 text-[13px] text-ink-muted">
+        {session.user?.batchName ? `Batch ${session.user.batchName}` : session.role.sampleScope}
+      </p>
 
       <dl className="mt-6 border-y border-rule divide-y divide-rule/75 text-[13px]">
         <div className="py-2.5 flex items-baseline justify-between gap-4">

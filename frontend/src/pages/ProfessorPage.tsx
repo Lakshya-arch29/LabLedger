@@ -57,35 +57,40 @@ interface ProfessorPageProps {
   session: VerifiedSession
   theme: ThemeMode
   onToggleTheme: () => void
+  onOpenWorkbench?: () => void
   onSignOut: () => void
 }
 
-export default function ProfessorPage({ session, theme, onToggleTheme, onSignOut }: ProfessorPageProps) {
+export default function ProfessorPage({ session, theme, onToggleTheme, onOpenWorkbench, onSignOut }: ProfessorPageProps) {
   const [active, setActive] = useState<SectionId>('profile')
   const [sent, setSent] = useState<SentNotice[]>(INITIAL_SENT)
+  const displayName = session.user?.name || session.user?.username || PROFESSOR.fullName
+  const displayInitials = displayName.slice(0, 2).toUpperCase()
+  const displayFacultyId = session.user?.facultyId || PROFESSOR.facultyId
 
   return (
     <DashboardShell
-      user={{ name: PROFESSOR.fullName, initials: PROFESSOR.initials, caption: `Professor · ${PROFESSOR.subjectCode}` }}
-      greetingName={PROFESSOR.fullName.replace('Prof. ', '').split(' ')[0]}
+      user={{ name: displayName, initials: displayInitials, caption: `Professor · ${displayFacultyId}` }}
+      greetingName={displayName.replace('Prof. ', '').split(' ')[0]}
       navLabel="Professor sections"
       sections={SECTIONS}
       active={active}
       onSelect={setActive}
       theme={theme}
       onToggleTheme={onToggleTheme}
+      onOpenWorkbench={onOpenWorkbench}
       onSignOut={onSignOut}
     >
       {active === 'profile' && (
         <ProfileCard
-          name={PROFESSOR.fullName}
-          initials={PROFESSOR.initials}
-          idLine={PROFESSOR.facultyId}
+          name={displayName}
+          initials={displayInitials}
+          idLine={displayFacultyId}
           tag={PROFESSOR.subjectCode}
           badge="Verified faculty"
           fields={[
-            { label: 'Full name', value: PROFESSOR.fullName },
-            { label: 'Faculty ID', value: PROFESSOR.facultyId, mono: true },
+            { label: 'Full name', value: displayName },
+            { label: 'Faculty ID', value: displayFacultyId, mono: true },
             { label: 'Designation', value: PROFESSOR.designation },
             { label: 'Department', value: PROFESSOR.department },
             { label: 'Subject', value: PROFESSOR.subjectName, note: `${PROFESSOR.subjectCode} practicals · Semester III` },

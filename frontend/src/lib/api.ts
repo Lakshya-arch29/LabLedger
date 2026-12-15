@@ -24,14 +24,42 @@ export class ApiError extends Error {
   }
 }
 
+const AUTH_TOKEN_KEY = 'labledger-auth-token'
+let unauthorizedHandler: (() => void) | null = null
+
+export function getAuthToken(): string | null {
+  if (typeof window === 'undefined') return null
+  return window.localStorage.getItem(AUTH_TOKEN_KEY)
+}
+
+export function setAuthToken(token: string | null): void {
+  if (typeof window === 'undefined') return
+  if (token) {
+    window.localStorage.setItem(AUTH_TOKEN_KEY, token)
+  } else {
+    window.localStorage.removeItem(AUTH_TOKEN_KEY)
+  }
+}
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const token = getAuthToken()
   const res = await fetch(path, {
     ...options,
     headers: {
       ...(options?.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options?.headers,
     },
   })
+
+  if (res.status === 401 && path !== '/api/auth/login') {
+    setAuthToken(null)
+    unauthorizedHandler?.()
+  }
 
   if (res.status === 204) {
     return undefined as T
@@ -66,6 +94,37 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
 export type RoleEnum = 'HOD' | 'PROFESSOR' | 'LAB_ASSISTANT' | 'STUDENT'
 export type AttendanceStatus = 'PRESENT' | 'ABSENT'
+
+export interface LoginRequest {
+  username: string
+  password: string
+}
+
+export interface LoginResponse {
+  accessToken: string
+  tokenType: string
+  expiresIn: number
+  username: string
+  role: RoleEnum
+  message: string
+}
+
+export interface AuthMeResponse {
+  id: number
+  username: string
+  role: RoleEnum
+  active: boolean
+  name?: string | null
+  rollNo?: string | null
+  batchName?: string | null
+  facultyId?: string | null
+  staffId?: string | null
+}
+
+export interface ChangePasswordRequest {
+  oldPassword: string
+  newPassword: string
+}
 
 export interface UserItem {
   id: number
@@ -260,6 +319,13 @@ export interface MarksAuditItem {
 /* ---------- API calls ---------- */
 
 export const api = {
+  // Auth
+  login: (body: LoginRequest) =>
+    request<LoginResponse>('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+  me: () => request<AuthMeResponse>('/api/auth/me'),
+  changePassword: (body: ChangePasswordRequest) =>
+    request<{ message: string }>('/api/auth/change-password', { method: 'POST', body: JSON.stringify(body) }),
+
   // Users & profiles
   getUsers: () => request<UserItem[]>('/api/users'),
   createUser: (body: { loginId: string; role: RoleEnum }) =>

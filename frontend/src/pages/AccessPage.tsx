@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import type { RoleConfig, VerifiedSession } from '../types/auth'
+import { roleConfigForBackendRole, type RoleConfig, type VerifiedSession } from '../types/auth'
+import { api, ApiError, setAuthToken } from '../lib/api'
 import ThemeToggle, { type ThemeMode } from '../components/ThemeToggle'
 import SentenceSignIn from '../components/SentenceSignIn'
 import Logo from '../components/Logo'
 import { ACADEMIC_YEAR } from '../lib/dates'
-
 
 interface AccessPageProps {
   theme: ThemeMode
@@ -14,7 +14,7 @@ interface AccessPageProps {
   onSignOut: () => void
 }
 
-function formatLedgerTimestamp(date: Date): string {
+export function formatLedgerTimestamp(date: Date): string {
   return date.toLocaleString('en-GB', {
     day: '2-digit',
     month: 'short',
@@ -23,12 +23,6 @@ function formatLedgerTimestamp(date: Date): string {
     minute: '2-digit',
     hour12: false,
   })
-}
-
-function generateLedgerToken(role: RoleConfig): string {
-  const prefix = role.shortCode.replace(/\s+/g, '').slice(0, 3)
-  const suffix = Math.floor(100000 + Math.random() * 900000)
-  return `LL-${prefix}-${suffix}`
 }
 
 export default function AccessPage({
@@ -63,34 +57,57 @@ export default function AccessPage({
     resetForm()
   }
 
-  function handleVerify(event: FormEvent) {
+  async function handleVerify(event: FormEvent) {
     event.preventDefault()
     if (!selectedRole || isVerifying) return
 
     const trimmedId = identifier.trim()
-    if (trimmedId.length < 3) {
-      setErrorMessage(`Enter a valid ${selectedRole.idLabel}.`)
+    if (!trimmedId) {
+      setErrorMessage(`Enter your ${selectedRole.idLabel}.`)
       return
     }
-    if (password.length < 4) {
-      setErrorMessage('Enter your password (minimum 4 characters).')
+    if (!password) {
+      setErrorMessage('Enter your password.')
       return
     }
 
     setErrorMessage(null)
     setIsVerifying(true)
-    window.setTimeout(() => {
-      setIsVerifying(false)
+    try {
+      const loginRes = await api.login({ username: trimmedId, password })
+      const actualRole = roleConfigForBackendRole(loginRes.role)
+
+      if (actualRole.id !== selectedRole.id) {
+        setAuthToken(null)
+        setErrorMessage(`This account has role ${loginRes.role}. Select "${actualRole.label}" above to sign in.`)
+        return
+      }
+
+      setAuthToken(loginRes.accessToken)
+      const me = await api.me()
+
       onVerified({
-        role: selectedRole,
-        identifier: trimmedId.toUpperCase(),
+        role: actualRole,
+        identifier: me.rollNo || me.facultyId || me.staffId || me.username,
         verifiedAt: formatLedgerTimestamp(new Date()),
-        ledgerToken: generateLedgerToken(selectedRole),
+        ledgerToken: `JWT · ${me.role}`,
+        accessToken: loginRes.accessToken,
+        user: me,
       })
-    }, 480)
+    } catch (err) {
+      setAuthToken(null)
+      if (err instanceof ApiError) {
+        setErrorMessage(err.message)
+      } else {
+        setErrorMessage(err instanceof Error ? err.message : 'Unable to reach server.')
+      }
+    } finally {
+      setIsVerifying(false)
+    }
   }
 
   function handleSignOut() {
+    setAuthToken(null)
     onSignOut()
     setSelectedRole(null)
     resetForm()
@@ -115,7 +132,11 @@ export default function AccessPage({
     onFillSample: () => {
       if (!selectedRole) return
       setIdentifier(selectedRole.sampleId)
-      setPassword('ledger-2026')
+      if (selectedRole.id === 'hod') {
+        setPassword('Hod@12345')
+      } else {
+        setPassword('')
+      }
       setErrorMessage(null)
     },
     onSubmit: handleVerify,

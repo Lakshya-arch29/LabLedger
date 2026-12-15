@@ -1,3 +1,5 @@
+import type { AuthMeResponse, RoleEnum } from '../lib/api'
+
 export type RoleId = 'professor' | 'student' | 'lab_assistant' | 'hod'
 
 export interface RoleConfig {
@@ -18,6 +20,8 @@ export interface VerifiedSession {
   identifier: string
   verifiedAt: string
   ledgerToken: string
+  accessToken?: string
+  user?: AuthMeResponse
 }
 
 export const ROLES: RoleConfig[] = [
@@ -27,7 +31,7 @@ export const ROLES: RoleConfig[] = [
     label: 'Professor',
     shortCode: 'FACULTY',
     tagline: 'Plans & oversight',
-    idLabel: 'Professor ID',
+    idLabel: 'Username',
     idPlaceholder: 'FAC-2041',
     sampleId: 'FAC-2041',
     sampleName: 'Prof. Anil Kulkarni',
@@ -39,7 +43,7 @@ export const ROLES: RoleConfig[] = [
     label: 'Student',
     shortCode: 'ENROLLED',
     tagline: 'Marks & attendance',
-    idLabel: 'Student ID',
+    idLabel: 'Username',
     idPlaceholder: 'COMP-C3-042',
     sampleId: 'COMP-C3-042',
     sampleName: 'Lakshya Sharma',
@@ -51,7 +55,7 @@ export const ROLES: RoleConfig[] = [
     label: 'Lab Assistant',
     shortCode: 'LAB STAFF',
     tagline: 'Sessions & entry',
-    idLabel: 'Lab Assistant ID',
+    idLabel: 'Username',
     idPlaceholder: 'LAB-108',
     sampleId: 'LAB-108',
     sampleName: 'Sanjay Patwardhan',
@@ -63,10 +67,22 @@ export const ROLES: RoleConfig[] = [
     label: 'HOD',
     shortCode: 'ADMIN',
     tagline: 'Department registry',
-    idLabel: 'HOD ID',
-    idPlaceholder: 'HOD-COMP-01',
-    sampleId: 'HOD-COMP-01',
+    idLabel: 'Username',
+    idPlaceholder: 'hod',
+    sampleId: 'hod',
     sampleName: 'Dr. M. Nadkarni',
     sampleScope: 'Computer Engineering · All Batches',
   },
 ]
+
+const BACKEND_ROLE_TO_ID: Record<RoleEnum, RoleId> = {
+  PROFESSOR: 'professor',
+  STUDENT: 'student',
+  LAB_ASSISTANT: 'lab_assistant',
+  HOD: 'hod',
+}
+
+export function roleConfigForBackendRole(role: RoleEnum): RoleConfig {
+  const targetId = BACKEND_ROLE_TO_ID[role]
+  return ROLES.find((r) => r.id === targetId) ?? ROLES[0]
+}
