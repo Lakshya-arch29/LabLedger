@@ -5,7 +5,7 @@
 -- One login account per person. Profile details live in the role tables below.
 CREATE TABLE users (
     id            BIGSERIAL    PRIMARY KEY,
-    login_id      VARCHAR(40)  NOT NULL UNIQUE,   -- what people type at sign-in, e.g. FAC-2041
+    username     VARCHAR(40)  NOT NULL UNIQUE,   -- what people type at sign-in, e.g. FAC-2041
     password_hash VARCHAR(255) NOT NULL,          -- BCrypt hash, never the password
     role          VARCHAR(20)  NOT NULL,
     active        BOOLEAN      NOT NULL DEFAULT TRUE,
