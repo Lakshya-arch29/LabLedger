@@ -26,7 +26,7 @@ ProfessorService(ProfessorRepository professorRepository,
     public CreateProfessorResponseDto createProfessor(
             CreateProfessorRequestDto dto) {
 
-        users user = userRespository.findByLoginId(dto.getLoginId())
+        users user = userRespository.findByUsername(dto.getLoginId())
                 .orElseThrow(() ->
                         new IllegalArgumentException("User not found"));
 
@@ -54,7 +54,7 @@ p.setUser(u);
            new CreateProfessorResponseDto();
    createProfessorResponseDto.setName(professor.getName());
    createProfessorResponseDto.setFacultyId(professor.getFacultyId());
-   createProfessorResponseDto.setLoginId(u.getLoginId());
+   createProfessorResponseDto.setUsername(u.getUsername());
    createProfessorResponseDto.setMessage("Professor created succesfully");
    return createProfessorResponseDto;
     }
@@ -70,7 +70,7 @@ p.setUser(u);
         CreateProfessorResponseDto dto = new CreateProfessorResponseDto();
         dto.setName(professor.getName());
         dto.setFacultyId(professor.getFacultyId());
-        dto.setLoginId(professor.getUser().getLoginId());
+        dto.setUsername(professor.getUser().getUsername());
         dto.setMessage("Professor fetched");
         return dto;
     }

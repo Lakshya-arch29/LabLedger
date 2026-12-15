@@ -1,21 +1,23 @@
 package com.labledger.dto;
 
 public class CreateProfessorResponseDto {
-    private String loginId;
+    private String username;
     private String facultyId;
     private String name;
     private String message;
 
-    public String getLoginId() {
-        return loginId;
-    }
 
-    public void setLoginId(String loginId) {
-        this.loginId = loginId;
-    }
 
     public String getFacultyId() {
         return facultyId;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
     }
 
     public void setFacultyId(String facultyId) {

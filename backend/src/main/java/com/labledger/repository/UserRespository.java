@@ -9,10 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
 
 public interface UserRespository extends JpaRepository<users, Long> {
-    boolean existsByLoginId(String loginId);
-
-    Optional<users> findByLoginId(String loginId);
-
-
     boolean existsByUsername(@NotBlank @Size(max = 40) String username);
+
+    Optional<users> findByUsername(String username);
 }

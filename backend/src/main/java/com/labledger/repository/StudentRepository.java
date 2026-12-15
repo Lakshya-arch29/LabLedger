@@ -12,6 +12,9 @@ public interface StudentRepository extends JpaRepository<student, Long> {
 
     boolean existsByUserId(Long userId);
 
+    @Query("SELECT s FROM student s JOIN FETCH s.batch WHERE s.user.id = :userId")
+    Optional<student> findByUserIdWithDetails(@Param("userId") Long userId);
+
     @Query("SELECT s FROM student s JOIN FETCH s.batch JOIN FETCH s.user ORDER BY s.id")
     List<student> findAllWithDetails();
 

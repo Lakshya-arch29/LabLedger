@@ -4,6 +4,7 @@ import com.labledger.entity.LabAssistant;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import java.util.List;
+import java.util.Optional;
 
 public interface LabAssistantRepository extends JpaRepository<LabAssistant, Long> {
     boolean existsBystaffId(String staffId);
@@ -13,4 +14,6 @@ public interface LabAssistantRepository extends JpaRepository<LabAssistant, Long
     List<LabAssistant> findAllWithDetails();
 
     LabAssistant findBystaffId(String staffId);
+
+    Optional<LabAssistant> findByUserId(Long userId);
 }

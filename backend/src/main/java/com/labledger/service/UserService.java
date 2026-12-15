@@ -7,6 +7,7 @@ import com.labledger.exception.DuplicateResourceException;
 import com.labledger.exception.ResourceNotFoundException;
 import com.labledger.repository.UserRespository;
 import jakarta.transaction.Transactional;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -17,8 +18,11 @@ import java.util.Optional;
 @Service
 public class UserService {
     private UserRespository userRespository;
-    UserService(UserRespository userRespository)  {
-        this.userRespository = userRespository;
+    private PasswordEncoder passwordEncoder;
+    UserService(UserRespository userRespository,
+                PasswordEncoder passwordEncoder) {
+        this.userRespository  = userRespository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public CreateUserResponseDto createNewUser(CreateUserRequestDto dto) {
@@ -41,7 +45,7 @@ public class UserService {
         response.setCreatedAt(u.getCreatedAt());    // filled by @PrePersist during save()
         response.setRole(u.getRole());
        response.setMessage("user Created : " +
-               "Note : Passoword is same as assigend Username , please change it later ");
+               "Note : Password is same as assigned Username , please change it later ");
         return response;
     }
 
@@ -49,7 +53,7 @@ public class UserService {
         users u = new users();
         u.setActive(true);
        u.setUsername(createUserRequestDto.getUsername());
-       u.setPasswordHash(createUserRequestDto.getUsername());
+       u.setPasswordHash(passwordEncoder.encode(createUserRequestDto.getUsername()));
        u.setRole(createUserRequestDto.getRole());
 
           return u;
@@ -70,33 +74,48 @@ if(activeUsers.isEmpty()) {
                 .map(users::isActive);
     }
     @Transactional
-    public String changeDefaultPassword(String loginId, String oldPassword, String newPassword) {
-        users user = userRespository.findByLoginId(loginId)
-                .orElseThrow(() -> new NoSuchElementException("User does not exist"));
-
-        if (!user.getPasswordHash().equals(oldPassword)) {
-            throw new IllegalArgumentException("Current password is wrong");
+    public String changeDefaultPassword(String username, String oldPassword, String newPassword) {
+        if (oldPassword == null || oldPassword.isBlank()) {
+            throw new IllegalArgumentException("Current password cannot be empty");
         }
         if (newPassword == null || newPassword.isBlank()) {
             throw new IllegalArgumentException("New password cannot be empty");
         }
-        user.setPasswordHash(newPassword);
-        return "Password Changed Succesfull !";
+        if (newPassword.length() < 8) {
+            throw new IllegalArgumentException("New password must be at least 8 characters long");
+        }
+
+        users user = userRespository.findByUsername(username)
+                .orElseThrow(() -> new NoSuchElementException("User does not exist"));
+
+        if (!passwordEncoder.matches(oldPassword, user.getPasswordHash())) {
+            throw new IllegalArgumentException("Current password is wrong");
+        }
+        if (passwordEncoder.matches(newPassword, user.getPasswordHash())) {
+            throw new IllegalArgumentException("New password must be different from the current password");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        // user.setDefaultPassword(false); // Uncomment if  track default password status
+        userRespository.save(user);
+
+        return "Password changed successfully!";
     }
+
     public Optional<CreateUserResponseDto> getUserById(Long id) {
         Optional<users> u = userRespository.findById(id);
                return Optional.ofNullable(EntitytoResponse(u.get()));
     }
-    public Long getUserIdByLoginId(String LoginId) {
-        Optional<users> u = userRespository.findByLoginId(LoginId);
+    public Long getUserIdByUsername(String username) {
+        Optional<users> u = userRespository.findByUsername(username);
         return u.get().getId();
     }
 
-    public String disableAuser(String loginId, String password) {
-        boolean exists = userRespository.existsByLoginId(loginId);
+    public String disableAuser(String username, String password) {
+        boolean exists = userRespository.existsByUsername(username);
         if(exists) {
-            Optional<users> u = userRespository.findByLoginId(loginId);
-            if(!u.get().getPasswordHash().equals(password)) {
+            Optional<users> u = userRespository.findByUsername(username);
+            if(!passwordEncoder.matches(u.get().getPasswordHash(),password)) {
                 return "Password does not match";
             }
             else {

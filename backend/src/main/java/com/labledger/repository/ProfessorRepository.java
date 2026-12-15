@@ -14,4 +14,6 @@ public interface ProfessorRepository extends JpaRepository<Professor,Long> {
     List<Professor> findAllWithDetails();
 
     Professor findByFacultyId(String facultyId);
+
+    Optional<Professor> findByUserId(Long userId);
 }
