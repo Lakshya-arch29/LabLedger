@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { LogoMark, LogoType } from '../components/Logo'
 import ThemeToggle, { type ThemeMode } from '../components/ThemeToggle'
 import HodRegistryTab from '../components/workbench/HodRegistryTab'
@@ -8,47 +8,69 @@ import MarksAuditTab from '../components/workbench/MarksAuditTab'
 import StudentPortalTab from '../components/workbench/StudentPortalTab'
 import { StatusBanner, btnPrimaryCls, btnSecondaryCls, inputCls } from '../components/workbench/ui'
 import { api } from '../lib/api'
-import type { VerifiedSession } from '../types/auth'
+import type { RoleId, VerifiedSession } from '../types/auth'
 
 type TabId = 'hod' | 'sessions' | 'attendance' | 'marks' | 'student'
 
-const TABS: { id: TabId; label: string; caption: string }[] = [
-  { id: 'hod', label: '01 · HOD & Setup', caption: 'Users, profiles, labs, batches & subjects' },
-  { id: 'sessions', label: '02 · Sessions & Experiments', caption: 'Schedule labs and manage experiments' },
-  { id: 'attendance', label: '03 · Attendance', caption: 'Roster, mark/update attendance & batch summary' },
-  { id: 'marks', label: '04 · Marks & Audit', caption: 'Bulk/single marks entry & audit history' },
-  { id: 'student', label: '05 · Student View', caption: 'Sessions, attendance %, marks & remaining' },
+interface TabDef {
+  id: TabId
+  label: string
+  caption: string
+  roles: RoleId[]
+}
+
+const ALL_TABS: TabDef[] = [
+  {
+    id: 'hod',
+    label: '01 · HOD & Setup',
+    caption: 'Users, profiles, labs, batches & subjects',
+    roles: ['hod'],
+  },
+  {
+    id: 'sessions',
+    label: '02 · Sessions & Experiments',
+    caption: 'Schedule labs and manage experiments',
+    roles: ['hod', 'professor', 'lab_assistant'],
+  },
+  {
+    id: 'attendance',
+    label: '03 · Attendance',
+    caption: 'Roster, mark/update attendance & batch summary',
+    roles: ['hod', 'professor', 'lab_assistant'],
+  },
+  {
+    id: 'marks',
+    label: '04 · Marks & Audit',
+    caption: 'Bulk/single marks entry & audit history',
+    roles: ['hod', 'professor', 'lab_assistant'],
+  },
+  {
+    id: 'student',
+    label: '05 · Student View',
+    caption: 'Sessions, attendance %, marks & remaining',
+    roles: ['hod', 'professor', 'lab_assistant', 'student'],
+  },
 ]
 
 interface LocalWorkbenchProps {
   session: VerifiedSession
   theme: ThemeMode
   onToggleTheme: () => void
-  onOpenRoleView: () => void
   onSignOut: () => void
-}
-
-function defaultTabForSession(session: VerifiedSession): TabId {
-  switch (session.role.id) {
-    case 'student':
-      return 'student'
-    case 'lab_assistant':
-      return 'attendance'
-    case 'professor':
-      return 'sessions'
-    default:
-      return 'hod'
-  }
 }
 
 export default function LocalWorkbench({
   session,
   theme,
   onToggleTheme,
-  onOpenRoleView,
   onSignOut,
 }: LocalWorkbenchProps) {
-  const [activeTab, setActiveTab] = useState<TabId>(() => defaultTabForSession(session))
+  const visibleTabs = useMemo(
+    () => ALL_TABS.filter((t) => t.roles.includes(session.role.id)),
+    [session.role.id],
+  )
+
+  const [activeTab, setActiveTab] = useState<TabId>(() => visibleTabs[0]?.id ?? 'student')
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
 
@@ -84,8 +106,8 @@ export default function LocalWorkbench({
     }
   }
 
-  const currentTab = TABS.find((t) => t.id === activeTab)!
-  const signedInLabel = `${session.user?.username ?? session.identifier} · ${session.user?.role ?? session.role.label}`
+  const currentTab = visibleTabs.find((t) => t.id === activeTab) ?? visibleTabs[0]
+  const signedInLabel = `${session.user?.name || session.user?.username || session.identifier} · ${session.user?.role ?? session.role.label}`
 
   return (
     <div className="min-h-screen bg-canvas text-ink transition-colors duration-200">
@@ -100,9 +122,6 @@ export default function LocalWorkbench({
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <button type="button" onClick={onOpenRoleView} className={btnSecondaryCls}>
-              Role View
-            </button>
             <button
               type="button"
               onClick={() => setShowChangePassword((prev) => !prev)}
@@ -119,8 +138,8 @@ export default function LocalWorkbench({
 
         <nav aria-label="Workbench sections" className="max-w-[1280px] mx-auto px-5 sm:px-8 border-t border-rule/70">
           <ul className="flex overflow-x-auto gap-1 py-1.5">
-            {TABS.map((t) => {
-              const active = t.id === activeTab
+            {visibleTabs.map((t) => {
+              const active = t.id === currentTab.id
               return (
                 <li key={t.id}>
                   <button
@@ -200,11 +219,17 @@ export default function LocalWorkbench({
 
         <StatusBanner error={error} success={success} onClear={() => { setError(null); setSuccess(null) }} />
 
-        {activeTab === 'hod' && <HodRegistryTab onSuccess={handleSuccess} onError={handleError} />}
-        {activeTab === 'sessions' && <SessionsExperimentsTab onSuccess={handleSuccess} onError={handleError} />}
-        {activeTab === 'attendance' && <AttendanceTab onSuccess={handleSuccess} onError={handleError} />}
-        {activeTab === 'marks' && <MarksAuditTab onSuccess={handleSuccess} onError={handleError} />}
-        {activeTab === 'student' && <StudentPortalTab onError={handleError} />}
+        {currentTab.id === 'hod' && <HodRegistryTab onSuccess={handleSuccess} onError={handleError} />}
+        {currentTab.id === 'sessions' && (
+          <SessionsExperimentsTab session={session} onSuccess={handleSuccess} onError={handleError} />
+        )}
+        {currentTab.id === 'attendance' && (
+          <AttendanceTab session={session} onSuccess={handleSuccess} onError={handleError} />
+        )}
+        {currentTab.id === 'marks' && (
+          <MarksAuditTab session={session} onSuccess={handleSuccess} onError={handleError} />
+        )}
+        {currentTab.id === 'student' && <StudentPortalTab session={session} onError={handleError} />}
       </main>
     </div>
   )

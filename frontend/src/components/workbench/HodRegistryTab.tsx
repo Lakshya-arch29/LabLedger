@@ -101,8 +101,8 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
   async function handleCreateUser(e: FormEvent) {
     e.preventDefault()
     try {
-      const created = await api.createUser({ loginId: userLoginId.trim(), role: userRole })
-      onSuccess(`Created user ${created.loginId} (${created.role})`)
+      const created = await api.createUser({ username: userLoginId.trim(), role: userRole })
+      onSuccess(`Created user ${created.username} (${created.role})${created.message ? ` — ${created.message}` : ''}`)
       setUserLoginId('')
       await refreshAll()
     } catch (err) {
@@ -565,8 +565,8 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
               <p className="font-mono text-[10px] uppercase text-ink-faint mb-1">Active Users</p>
               <div className="max-h-28 overflow-y-auto space-y-1">
                 {users.map((u) => (
-                  <div key={u.loginId} className="flex justify-between">
-                    <span className="font-mono text-[12px]">{u.loginId}</span>
+                  <div key={u.id ?? u.username} className="flex justify-between">
+                    <span className="font-mono text-[12px]">{u.username}</span>
                     <span className="text-[11.5px] text-ink-muted">{u.role}</span>
                   </div>
                 ))}

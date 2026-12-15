@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import AccessPage, { formatLedgerTimestamp } from './pages/AccessPage'
-import StudentPage from './pages/StudentPage'
-import ProfessorPage from './pages/ProfessorPage'
 import HodPage from './pages/HodPage'
+import StudentPage from './pages/StudentPage'
 import LabAssistantPage from './pages/LabAssistantPage'
+import ProfessorPage from './pages/ProfessorPage'
 import LocalWorkbench from './pages/LocalWorkbench'
 import type { ThemeMode } from './components/ThemeToggle'
 import { api, getAuthToken, setAuthToken, setUnauthorizedHandler } from './lib/api'
@@ -100,13 +100,23 @@ export default function App() {
 
   if (view === 'workbench') {
     return (
-      <LocalWorkbench
-        session={session}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onOpenRoleView={() => setView('role')}
-        onSignOut={handleSignOut}
-      />
+      <div className="min-h-screen bg-canvas">
+        <div className="fixed bottom-4 right-4 z-40">
+          <button
+            type="button"
+            onClick={() => setView('role')}
+            className="h-9 px-3 border border-rule bg-paper/95 backdrop-blur-sm text-[12px] text-ink hover:bg-well transition-colors cursor-pointer"
+          >
+            ← Back to Role Dashboard
+          </button>
+        </div>
+        <LocalWorkbench
+          session={session}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onSignOut={handleSignOut}
+        />
+      </div>
     )
   }
 

@@ -46,7 +46,7 @@ public class LabSessionController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('HOD') or (hasRole('LAB_ASSISTANT') and @authz.canAssistantCreateSession(#requestDto, authentication))")
+    @PreAuthorize("hasRole('HOD')")
     public ResponseEntity<CreateLabSessionResponseDto> createSession(
             @Valid @RequestBody CreateLabSessionRequestDto requestDto) {
         CreateLabSessionResponseDto response = labSessionService.createSession(requestDto);
@@ -71,17 +71,25 @@ public class LabSessionController {
                     .toList();
             return ResponseEntity.ok(sessions);
         }
+        if (authorizationService != null && authentication != null && authorizationService.isProfessor(authentication)) {
+            String facultyId = authorizationService.getCurrentFacultyId(authentication).orElse("");
+            List<CreateLabSessionResponseDto> sessions = labSessionService.getSessions(labId, batchId, date)
+                    .stream()
+                    .filter(s -> s.getFacultyId() != null && s.getFacultyId().equalsIgnoreCase(facultyId))
+                    .toList();
+            return ResponseEntity.ok(sessions);
+        }
         return ResponseEntity.ok(labSessionService.getSessions(labId, batchId, date));
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('HOD', 'PROFESSOR') or (hasRole('LAB_ASSISTANT') and @authz.isAssistantAssignedToSession(#id, authentication))")
+    @PreAuthorize("hasRole('HOD') or (hasRole('PROFESSOR') and @authz.isProfessorAssignedToSession(#id, authentication)) or (hasRole('LAB_ASSISTANT') and @authz.isAssistantAssignedToSession(#id, authentication))")
     public ResponseEntity<CreateLabSessionResponseDto> getSessionById(@PathVariable Long id) {
         return ResponseEntity.ok(labSessionService.getSessionById(id));
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('HOD') or (hasRole('LAB_ASSISTANT') and @authz.isAssistantAssignedToSession(#id, authentication) and @authz.canAssistantUpdateSession(#requestDto, authentication))")
+    @PreAuthorize("hasRole('HOD')")
     public ResponseEntity<CreateLabSessionResponseDto> updateSession(
             @PathVariable Long id,
             @Valid @RequestBody UpdateLabSessionRequestDto requestDto) {
@@ -89,7 +97,7 @@ public class LabSessionController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('HOD') or (hasRole('LAB_ASSISTANT') and @authz.isAssistantAssignedToSession(#id, authentication))")
+    @PreAuthorize("hasRole('HOD')")
     public ResponseEntity<Void> deleteSession(@PathVariable Long id) {
         labSessionService.deleteSession(id);
         return ResponseEntity.noContent().build();

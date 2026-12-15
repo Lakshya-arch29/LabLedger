@@ -9,16 +9,21 @@ import {
   type SubjectItem,
 } from '../../lib/api'
 import { Field, Panel, btnPrimaryCls, inputCls } from './ui'
+import type { VerifiedSession } from '../../types/auth'
 
 interface Props {
+  session: VerifiedSession
   onError: (err: unknown) => void
 }
 
-export default function StudentPortalTab({ onError }: Props) {
+export default function StudentPortalTab({ session, onError }: Props) {
+  const isStudent = session.role.id === 'student'
+  const canListStudents = session.role.id === 'hod' || session.role.id === 'professor'
+
   const [students, setStudents] = useState<StudentItem[]>([])
   const [subjects, setSubjects] = useState<SubjectItem[]>([])
 
-  const [rollNo, setRollNo] = useState('')
+  const [rollNo, setRollNo] = useState(() => (isStudent ? session.user?.rollNo ?? '' : ''))
   const [subjectFilter, setSubjectFilter] = useState('')
 
   const [profile, setProfile] = useState<StudentItem | null>(null)
@@ -28,14 +33,18 @@ export default function StudentPortalTab({ onError }: Props) {
   const [remaining, setRemaining] = useState<ExperimentItem[]>([])
 
   useEffect(() => {
-    Promise.allSettled([api.getStudents(), api.getSubjects()]).then((res) => {
-      if (res[0].status === 'fulfilled') {
+    const tasks: [Promise<StudentItem[]>, Promise<SubjectItem[]>] = [
+      canListStudents ? api.getStudents() : Promise.resolve([]),
+      api.getSubjects(),
+    ]
+    Promise.allSettled(tasks).then((res) => {
+      if (canListStudents && res[0].status === 'fulfilled') {
         setStudents(res[0].value)
-        if (res[0].value.length > 0) setRollNo(res[0].value[0].rollNo)
+        if (!rollNo && res[0].value.length > 0) setRollNo(res[0].value[0].rollNo)
       }
       if (res[1].status === 'fulfilled') setSubjects(res[1].value)
     })
-  }, [])
+  }, [canListStudents])
 
   async function loadStudentData(targetRoll: string, subj: string) {
     if (!targetRoll.trim()) return
@@ -66,8 +75,12 @@ export default function StudentPortalTab({ onError }: Props) {
   return (
     <div className="space-y-6">
       <Panel
-        title="Student View (No Login Required)"
-        subtitle="Select any student roll number to inspect sessions, attendance %, marks, and remaining experiments."
+        title="Student Portal (Live Database)"
+        subtitle={
+          isStudent
+            ? 'Your live sessions, attendance %, marks, and remaining experiments.'
+            : 'Inspect a student roll number for sessions, attendance %, marks, and remaining experiments.'
+        }
         action={
           <button type="button" onClick={() => loadStudentData(rollNo, subjectFilter)} className={btnPrimaryCls}>
             Reload
@@ -76,14 +89,29 @@ export default function StudentPortalTab({ onError }: Props) {
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="Student Roll No">
-            <select className={inputCls} value={rollNo} onChange={(e) => setRollNo(e.target.value)}>
-              <option value="">Select student</option>
-              {students.map((s) => (
-                <option key={s.rollNo} value={s.rollNo}>
-                  Roll {s.rollNo} — {s.name} ({s.batchName})
-                </option>
-              ))}
-            </select>
+            {isStudent ? (
+              <input
+                className={inputCls}
+                value={rollNo ? `${rollNo} — ${session.user?.name ?? session.user?.username ?? ''}` : ''}
+                readOnly
+              />
+            ) : canListStudents ? (
+              <select className={inputCls} value={rollNo} onChange={(e) => setRollNo(e.target.value)}>
+                <option value="">Select student</option>
+                {students.map((s) => (
+                  <option key={s.rollNo} value={s.rollNo}>
+                    Roll {s.rollNo} — {s.name} ({s.batchName})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                className={inputCls}
+                value={rollNo}
+                onChange={(e) => setRollNo(e.target.value)}
+                placeholder="Enter student roll no (e.g. 1)"
+              />
+            )}
           </Field>
           <Field label="Subject Filter (optional)">
             <select className={inputCls} value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)}>

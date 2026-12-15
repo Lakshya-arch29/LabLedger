@@ -16,7 +16,7 @@ A tamper-proof digital record of lab attendance, experiments, and marks for coll
 
 LabLedger is a web app (phone and desktop) that replaces paper registers, scattered Excel sheets, and WhatsApp groups for college lab practicals. It does two jobs, in two separate modes: it keeps a trustworthy record of the whole lab semester (**Mode 1**), and it keeps term work submission day organised (**Mode 2**).
 
-**Status:** Planning and design phase. React Frontend, database are done and backend integration is next  . Mode 1 is the target for version 1. Mode 2 is designed here but is built only after Mode 1 is stable and piloted.
+**Status:** Mode 1 backend (Spring Boot 3 + PostgreSQL + stateless JWT auth & role-based `@PreAuthorize` authorization) and live React frontend role dashboards are implemented. Mode 2 is designed here and starts after Mode 1 is piloted.
 
 ---
 ## Preview  intial design here :
@@ -296,8 +296,8 @@ The Mode 1 data model stores teachers, labs, batches, and subjects properly so M
 |---|---|
 | Backend | Spring Boot 3, Java 21, Spring Web, Spring Data JPA, Spring Security, Bean Validation |
 | Database | PostgreSQL with Flyway migrations |
-| Auth | BCrypt passwords, forced change on first login, session or JWT in an httpOnly cookie |
-| Authorization | Roles via `@PreAuthorize`, plus batch-scoping checks in the service layer |
+| Auth | BCrypt passwords, stateless JWT (`Authorization: Bearer <token>`) |
+| Authorization | Roles via `@PreAuthorize`, plus ownership/assignment checks in `AuthorizationService` |
 | Audit | Append-only `mark_audit` table (or Hibernate Envers); Mode 2 adds `slot_change` in the same style |
 | Excel | Apache POI |
 | API docs | springdoc-openapi (the spec drives frontend generation) |

@@ -11,20 +11,26 @@ import {
   type SubjectItem,
 } from '../../lib/api'
 import { Field, Panel, btnPrimaryCls, btnSecondaryCls, inputCls } from './ui'
+import type { VerifiedSession } from '../../types/auth'
 
 interface Props {
+  session: VerifiedSession
   onSuccess: (msg: string) => void
   onError: (err: unknown) => void
 }
 
-export default function AttendanceTab({ onSuccess, onError }: Props) {
+export default function AttendanceTab({ session, onSuccess, onError }: Props) {
+  const isAssistant = session.role.id === 'lab_assistant'
+  const isHod = session.role.id === 'hod'
+  const canViewBatchSummary = session.role.id === 'hod' || session.role.id === 'professor'
+
   const [sessions, setSessions] = useState<LabSessionItem[]>([])
   const [assistants, setAssistants] = useState<LabAssistantItem[]>([])
   const [batches, setBatches] = useState<BatchItem[]>([])
   const [subjects, setSubjects] = useState<SubjectItem[]>([])
 
   const [selectedSessionId, setSelectedSessionId] = useState<number | ''>('')
-  const [staffId, setStaffId] = useState('')
+  const [staffId, setStaffId] = useState(() => (isAssistant ? session.user?.staffId ?? '' : ''))
   const [roster, setRoster] = useState<SessionRosterResponse | null>(null)
   const [statuses, setStatuses] = useState<Record<string, AttendanceStatus>>({})
   const [savedAttendance, setSavedAttendance] = useState<SessionAttendanceResponse | null>(null)
@@ -37,7 +43,7 @@ export default function AttendanceTab({ onSuccess, onError }: Props) {
   async function loadBase() {
     const res = await Promise.allSettled([
       api.getSessions(),
-      api.getLabAssistants(),
+      isHod ? api.getLabAssistants() : Promise.resolve([] as LabAssistantItem[]),
       api.getBatches(),
       api.getSubjects(),
     ])
@@ -47,7 +53,7 @@ export default function AttendanceTab({ onSuccess, onError }: Props) {
         setSelectedSessionId(res[0].value[0].id)
       }
     }
-    if (res[1].status === 'fulfilled') {
+    if (isHod && res[1].status === 'fulfilled') {
       setAssistants(res[1].value)
       if (!staffId && res[1].value.length > 0) {
         setStaffId(res[1].value[0].staffId)
@@ -67,6 +73,16 @@ export default function AttendanceTab({ onSuccess, onError }: Props) {
   }, [])
 
   async function loadSessionData(sessionId: number) {
+    if (!isAssistant) {
+      setRoster(null)
+      try {
+        const att = await api.getSessionAttendance(sessionId)
+        setSavedAttendance(att)
+      } catch {
+        setSavedAttendance(null)
+      }
+      return
+    }
     try {
       const r = await api.getSessionRoster(sessionId)
       setRoster(r)
@@ -158,16 +174,57 @@ export default function AttendanceTab({ onSuccess, onError }: Props) {
           </Field>
 
           <Field label="Marking Lab Assistant (staffId)">
-            <select className={inputCls} value={staffId} onChange={(e) => setStaffId(e.target.value)}>
-              <option value="">Select assistant</option>
-              {assistants.map((a) => (
-                <option key={a.staffId} value={a.staffId}>
-                  {a.name} ({a.staffId})
-                </option>
-              ))}
-            </select>
+            {isAssistant ? (
+              <input className={inputCls} value={staffId} readOnly />
+            ) : assistants.length > 0 ? (
+              <select className={inputCls} value={staffId} onChange={(e) => setStaffId(e.target.value)}>
+                <option value="">Select assistant</option>
+                {assistants.map((a) => (
+                  <option key={a.staffId} value={a.staffId}>
+                    {a.name} ({a.staffId})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                className={inputCls}
+                value={staffId}
+                onChange={(e) => setStaffId(e.target.value)}
+                placeholder="View-only for HOD / Professor"
+                readOnly
+              />
+            )}
           </Field>
         </div>
+
+        {!isAssistant && selectedSessionId && (
+          <div className="border border-rule overflow-x-auto">
+            {savedAttendance ? (
+              <table className="w-full text-left text-[13px]">
+                <thead className="bg-well border-b border-rule font-mono text-[10px] uppercase text-ink-faint">
+                  <tr>
+                    <th className="px-3 py-2">Roll No</th>
+                    <th className="px-3 py-2">Student Name</th>
+                    <th className="px-3 py-2">Status</th>
+                    <th className="px-3 py-2">Marked By</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {savedAttendance.records.map((rec) => (
+                    <tr key={rec.rollNo} className="border-b border-rule last:border-b-0">
+                      <td className="px-3 py-2 font-mono text-[12px]">{rec.rollNo}</td>
+                      <td className="px-3 py-2">{rec.studentName}</td>
+                      <td className="px-3 py-2 font-mono text-[12px]">{rec.status}</td>
+                      <td className="px-3 py-2 font-mono text-[12px] text-ink-muted">{rec.markedByStaffId}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="px-4 py-4 text-[13px] text-ink-faint">No attendance recorded for this session yet.</p>
+            )}
+          </div>
+        )}
 
         {roster && (
           <div className="space-y-4">
@@ -247,6 +304,7 @@ export default function AttendanceTab({ onSuccess, onError }: Props) {
         )}
       </Panel>
 
+      {canViewBatchSummary && (
       <Panel
         title="Batch Attendance Summary"
         subtitle="GET /api/batches/{id}/attendance?subjectName="
@@ -310,6 +368,7 @@ export default function AttendanceTab({ onSuccess, onError }: Props) {
           </div>
         )}
       </Panel>
+      )}
     </div>
   )
 }

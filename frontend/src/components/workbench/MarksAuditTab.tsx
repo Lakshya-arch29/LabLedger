@@ -9,13 +9,19 @@ import {
   type SubjectItem,
 } from '../../lib/api'
 import { Field, Panel, btnPrimaryCls, btnSecondaryCls, inputCls } from './ui'
+import type { VerifiedSession } from '../../types/auth'
 
 interface Props {
+  session: VerifiedSession
   onSuccess: (msg: string) => void
   onError: (err: unknown) => void
 }
 
-export default function MarksAuditTab({ onSuccess, onError }: Props) {
+export default function MarksAuditTab({ session, onSuccess, onError }: Props) {
+  const isAssistant = session.role.id === 'lab_assistant'
+  const isHod = session.role.id === 'hod'
+  const canViewAudit = session.role.id === 'hod' || session.role.id === 'professor'
+
   const [subjects, setSubjects] = useState<SubjectItem[]>([])
   const [batches, setBatches] = useState<BatchItem[]>([])
   const [assistants, setAssistants] = useState<LabAssistantItem[]>([])
@@ -24,7 +30,7 @@ export default function MarksAuditTab({ onSuccess, onError }: Props) {
   const [subjectName, setSubjectName] = useState('')
   const [experimentId, setExperimentId] = useState<number | ''>('')
   const [batchName, setBatchName] = useState('')
-  const [staffId, setStaffId] = useState('')
+  const [staffId, setStaffId] = useState(() => (isAssistant ? session.user?.staffId ?? '' : ''))
 
   const [rows, setRows] = useState<MarkItem[]>([])
   const [draftMarks, setDraftMarks] = useState<Record<string, string>>({})
@@ -32,7 +38,11 @@ export default function MarksAuditTab({ onSuccess, onError }: Props) {
   const [historyTitle, setHistoryTitle] = useState('')
 
   useEffect(() => {
-    Promise.allSettled([api.getSubjects(), api.getBatches(), api.getLabAssistants()]).then((res) => {
+    Promise.allSettled([
+      api.getSubjects(),
+      api.getBatches(),
+      isHod ? api.getLabAssistants() : Promise.resolve([] as LabAssistantItem[]),
+    ]).then((res) => {
       if (res[0].status === 'fulfilled') {
         setSubjects(res[0].value)
         if (res[0].value.length > 0) setSubjectName(res[0].value[0].name)
@@ -41,12 +51,12 @@ export default function MarksAuditTab({ onSuccess, onError }: Props) {
         setBatches(res[1].value)
         if (res[1].value.length > 0) setBatchName(res[1].value[0].name)
       }
-      if (res[2].status === 'fulfilled') {
+      if (isHod && res[2].status === 'fulfilled') {
         setAssistants(res[2].value)
-        if (res[2].value.length > 0) setStaffId(res[2].value[0].staffId)
+        if (!staffId && res[2].value.length > 0) setStaffId(res[2].value[0].staffId)
       }
     })
-  }, [])
+  }, [isHod])
 
   useEffect(() => {
     if (!subjectName) {
@@ -196,14 +206,20 @@ export default function MarksAuditTab({ onSuccess, onError }: Props) {
             </select>
           </Field>
           <Field label="Lab Assistant (staffId)">
-            <select className={inputCls} value={staffId} onChange={(e) => setStaffId(e.target.value)}>
-              <option value="">Select assistant</option>
-              {assistants.map((a) => (
-                <option key={a.staffId} value={a.staffId}>
-                  {a.name} ({a.staffId})
-                </option>
-              ))}
-            </select>
+            {isAssistant ? (
+              <input className={inputCls} value={staffId} readOnly />
+            ) : assistants.length > 0 ? (
+              <select className={inputCls} value={staffId} onChange={(e) => setStaffId(e.target.value)}>
+                <option value="">Select assistant</option>
+                {assistants.map((a) => (
+                  <option key={a.staffId} value={a.staffId}>
+                    {a.name} ({a.staffId})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input className={inputCls} value="Read-only (Lab Assistant enters marks)" readOnly />
+            )}
           </Field>
         </div>
 
@@ -237,6 +253,7 @@ export default function MarksAuditTab({ onSuccess, onError }: Props) {
                       min={0}
                       max={r.maxMarks}
                       className={inputCls}
+                      disabled={!isAssistant}
                       value={draftMarks[r.rollNo] ?? ''}
                       onChange={(e) => setDraftMarks((prev) => ({ ...prev, [r.rollNo]: e.target.value }))}
                       placeholder="—"
@@ -244,14 +261,16 @@ export default function MarksAuditTab({ onSuccess, onError }: Props) {
                   </td>
                   <td className="px-3 py-2 font-mono text-[12px] text-ink-muted">{r.enteredByStaffId ?? '—'}</td>
                   <td className="px-3 py-2 text-right space-x-3">
-                    <button
-                      type="button"
-                      onClick={() => handleSaveSingle(r.rollNo)}
-                      className="text-[12px] underline text-pine cursor-pointer"
-                    >
-                      {r.entered ? 'Update (PUT)' : 'Save (PUT)'}
-                    </button>
-                    {r.id && (
+                    {isAssistant && (
+                      <button
+                        type="button"
+                        onClick={() => handleSaveSingle(r.rollNo)}
+                        className="text-[12px] underline text-pine cursor-pointer"
+                      >
+                        {r.entered ? 'Update (PUT)' : 'Save (PUT)'}
+                      </button>
+                    )}
+                    {canViewAudit && r.id && (
                       <button
                         type="button"
                         onClick={() => handleViewHistory(r)}
@@ -274,7 +293,7 @@ export default function MarksAuditTab({ onSuccess, onError }: Props) {
           </table>
         </div>
 
-        {rows.some((r) => !r.entered) && (
+        {isAssistant && rows.some((r) => !r.entered) && (
           <div className="mt-4 flex justify-end">
             <button type="button" onClick={handleBulkSubmit} className={btnPrimaryCls}>
               Bulk Submit Initial Marks (POST)

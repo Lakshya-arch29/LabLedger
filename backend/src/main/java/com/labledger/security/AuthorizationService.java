@@ -1,19 +1,15 @@
 package com.labledger.security;
 
-import com.labledger.dto.CreateLabSessionRequestDto;
-import com.labledger.dto.UpdateLabSessionRequestDto;
 import com.labledger.entity.CustomUserDetail;
 import com.labledger.entity.Lab;
 import com.labledger.entity.LabAssistant;
 import com.labledger.entity.LabSession;
 import com.labledger.entity.Professor;
-import com.labledger.entity.ProfessorLab;
 import com.labledger.entity.RoleEnum;
 import com.labledger.entity.users;
 import com.labledger.repository.LabAssistantRepository;
 import com.labledger.repository.LabRespository;
 import com.labledger.repository.LabSessionRepository;
-import com.labledger.repository.ProfessorLabRepository;
 import com.labledger.repository.ProfessorRepository;
 import com.labledger.repository.StudentRepository;
 import com.labledger.repository.UserRespository;
@@ -21,7 +17,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -36,28 +31,37 @@ public class AuthorizationService {
     private final LabRespository labRespository;
     private final LabSessionRepository labSessionRepository;
     private final ProfessorRepository professorRepository;
-    private final ProfessorLabRepository professorLabRepository;
 
     public AuthorizationService(UserRespository userRespository,
                                 StudentRepository studentRepository,
                                 LabAssistantRepository labAssistantRepository,
                                 LabRespository labRespository,
                                 LabSessionRepository labSessionRepository,
-                                ProfessorRepository professorRepository,
-                                ProfessorLabRepository professorLabRepository) {
+                                ProfessorRepository professorRepository) {
         this.userRespository = userRespository;
         this.studentRepository = studentRepository;
         this.labAssistantRepository = labAssistantRepository;
         this.labRespository = labRespository;
         this.labSessionRepository = labSessionRepository;
         this.professorRepository = professorRepository;
-        this.professorLabRepository = professorLabRepository;
     }
 
     public boolean isLabAssistant(Authentication authentication) {
+        return hasRole(authentication, RoleEnum.LAB_ASSISTANT);
+    }
+
+    public boolean isProfessor(Authentication authentication) {
+        return hasRole(authentication, RoleEnum.PROFESSOR);
+    }
+
+    public Optional<String> getCurrentFacultyId(Authentication authentication) {
+        return resolveProfessor(authentication).map(Professor::getFacultyId);
+    }
+
+    private boolean hasRole(Authentication authentication, RoleEnum role) {
         return authentication != null
                 && authentication.getAuthorities().stream()
-                .anyMatch(a -> ("ROLE_" + RoleEnum.LAB_ASSISTANT.name()).equals(a.getAuthority()));
+                .anyMatch(a -> ("ROLE_" + role.name()).equals(a.getAuthority()));
     }
 
     public boolean isSelfStudent(String rollNo, Authentication authentication) {
@@ -143,52 +147,29 @@ public class AuthorizationService {
         return isLabOwnedByAssistant(lab, assistantId);
     }
 
-    public boolean canAssistantCreateSession(CreateLabSessionRequestDto dto, Authentication authentication) {
-        if (dto == null) {
+    public boolean isProfessorAssignedToSession(Long sessionId, Authentication authentication) {
+        if (sessionId == null) {
             return false;
         }
-        return canAssistantAccessTargetLab(dto.getFaculty_id(), dto.getLabId(), dto.getLab_name(), authentication);
+        Optional<Professor> professorOpt = resolveProfessor(authentication);
+        if (professorOpt.isEmpty()) {
+            return false;
+        }
+        Long professorId = professorOpt.get().getId();
+        Optional<LabSession> sessionOpt = labSessionRepository.findByIdWithDetails(sessionId);
+        if (sessionOpt.isEmpty()) {
+            return true; // Let service return 404 when sessionId does not exist
+        }
+        Professor sessionProfessor = sessionOpt.get().getProfessorLab().getProfessor();
+        return sessionProfessor != null && professorId.equals(sessionProfessor.getId());
     }
 
-    public boolean canAssistantUpdateSession(UpdateLabSessionRequestDto dto, Authentication authentication) {
-        if (dto == null) {
-            return false;
+    private Optional<Professor> resolveProfessor(Authentication authentication) {
+        Long userId = resolveUserId(authentication);
+        if (userId == null) {
+            return Optional.empty();
         }
-        return canAssistantAccessTargetLab(dto.getFaculty_id(), dto.getLabId(), dto.getLab_name(), authentication);
-    }
-
-    private boolean canAssistantAccessTargetLab(String facultyId,
-                                                Long labId,
-                                                String labName,
-                                                Authentication authentication) {
-        Optional<LabAssistant> assistantOpt = resolveAssistant(authentication);
-        if (assistantOpt.isEmpty()) {
-            return false;
-        }
-        Long assistantId = assistantOpt.get().getId();
-
-        if (labId != null) {
-            return labRespository.findById(labId)
-                    .map(lab -> isLabOwnedByAssistant(lab, assistantId))
-                    .orElse(true);
-        }
-        if (labName != null && !labName.isBlank()) {
-            return labRespository.findByName(labName.trim())
-                    .map(lab -> isLabOwnedByAssistant(lab, assistantId))
-                    .orElse(true);
-        }
-        if (facultyId == null || facultyId.isBlank()) {
-            return false;
-        }
-        Professor professor = professorRepository.findByFacultyId(facultyId.trim());
-        if (professor == null) {
-            return true; // Let service return 404
-        }
-        List<ProfessorLab> assignments = professorLabRepository.findAllByProfessorIdWithDetails(professor.getId());
-        if (assignments.size() != 1) {
-            return true; // Let service throw 404/400 as appropriate
-        }
-        return isLabOwnedByAssistant(assignments.get(0).getLab(), assistantId);
+        return professorRepository.findByUserId(userId);
     }
 
     private Optional<LabAssistant> resolveAssistant(Authentication authentication) {

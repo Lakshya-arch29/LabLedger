@@ -7,11 +7,13 @@ import com.labledger.dto.AttendanceEntryRequestDto;
 import com.labledger.dto.BatchAttendanceSummaryResponseDto;
 import com.labledger.dto.CreateExperimentRequestDto;
 import com.labledger.dto.CreateLabResponseDto;
+import com.labledger.dto.CreateLabSessionRequestDto;
 import com.labledger.dto.CreateLabSessionResponseDto;
 import com.labledger.dto.CreateStudentResponseDto;
 import com.labledger.dto.EnterMarkRequestDto;
 import com.labledger.dto.ExperimentResponseDto;
 import com.labledger.dto.MarkAttendanceRequestDto;
+import com.labledger.dto.SessionAttendanceResponseDto;
 import com.labledger.dto.SessionRosterResponseDto;
 import com.labledger.dto.StudentAttendanceResponseDto;
 import com.labledger.entity.AttendanceEnum;
@@ -19,6 +21,7 @@ import com.labledger.entity.Batch;
 import com.labledger.entity.Lab;
 import com.labledger.entity.LabAssistant;
 import com.labledger.entity.LabSession;
+import com.labledger.entity.Professor;
 import com.labledger.entity.ProfessorLab;
 import com.labledger.entity.RoleEnum;
 import com.labledger.entity.student;
@@ -54,6 +57,8 @@ import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -157,15 +162,31 @@ class RoleAuthorizationTest {
         return l;
     }
 
-    private LabSession session(Long id, Lab lab) {
+    private LabSession session(Long id, Lab lab, Professor professor) {
         ProfessorLab pl = new ProfessorLab();
         pl.setId(id + 1000);
         pl.setLab(lab);
+        pl.setProfessor(professor);
 
         LabSession s = new LabSession();
         s.setId(id);
         s.setProfessorLab(pl);
         return s;
+    }
+
+    private Professor professor(Long id, Long userId, String facultyId) {
+        users u = new users();
+        u.setId(userId);
+        u.setUsername("prof_" + facultyId);
+        u.setRole(RoleEnum.PROFESSOR);
+        u.setActive(true);
+
+        Professor p = new Professor();
+        p.setId(id);
+        p.setUser(u);
+        p.setFacultyId(facultyId);
+        p.setName("Prof. " + facultyId);
+        return p;
     }
 
     @Test
@@ -219,11 +240,12 @@ class RoleAuthorizationTest {
         Lab lab1 = lab(100L, "Physics Lab", la1);
         Lab lab2 = lab(200L, "Chemistry Lab", la2);
 
+        Professor prof1 = professor(30L, 3L, "FAC-1");
         when(labAssistantRepository.findByUserId(2L)).thenReturn(Optional.of(la1));
         when(labRespository.findAllByAssistantId(10L)).thenReturn(List.of(lab1));
         when(labRespository.findByName("Chemistry Lab")).thenReturn(Optional.of(lab2));
-        when(labSessionRepository.findByIdWithDetails(1000L)).thenReturn(Optional.of(session(1000L, lab1)));
-        when(labSessionRepository.findByIdWithDetails(2000L)).thenReturn(Optional.of(session(2000L, lab2)));
+        when(labSessionRepository.findByIdWithDetails(1000L)).thenReturn(Optional.of(session(1000L, lab1, prof1)));
+        when(labSessionRepository.findByIdWithDetails(2000L)).thenReturn(Optional.of(session(2000L, lab2, prof1)));
 
         // GET /api/labs returns only Physics Lab
         CreateLabResponseDto dto1 = new CreateLabResponseDto();
@@ -281,7 +303,18 @@ class RoleAuthorizationTest {
                         .content(objectMapper.writeValueAsString(markReq)))
                 .andExpect(status().isForbidden());
 
-        // HOD/Professor-only endpoints -> 403
+        // HOD/Professor-only or HOD-only endpoints -> 403 for Lab Assistant
+        CreateLabSessionRequestDto newSessionReq = new CreateLabSessionRequestDto(
+                "FAC-1", "Physics Lab", null, "COMP-A1", "DBMS",
+                LocalDate.now().plusDays(1), LocalTime.of(10, 0), LocalTime.of(12, 0)
+        );
+        mockMvc.perform(post("/api/sessions")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(newSessionReq)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/sessions/1000").header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/marks/1/history").header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/batches/1/attendance").header("Authorization", "Bearer " + token))
@@ -292,6 +325,38 @@ class RoleAuthorizationTest {
     void professorAndHod_permissionsEnforced() throws Exception {
         String profToken = tokenFor(3L, "prof1", RoleEnum.PROFESSOR);
         String hodToken = tokenFor(4L, "hod1", RoleEnum.HOD);
+
+        Professor prof1 = professor(30L, 3L, "FAC-1");
+        Professor prof2 = professor(40L, 5L, "FAC-2");
+        LabAssistant la1 = assistant(10L, 2L, "LA-1");
+        Lab lab1 = lab(100L, "Physics Lab", la1);
+
+        when(professorRepository.findByUserId(3L)).thenReturn(Optional.of(prof1));
+        when(labSessionRepository.findByIdWithDetails(1000L)).thenReturn(Optional.of(session(1000L, lab1, prof1)));
+        when(labSessionRepository.findByIdWithDetails(2000L)).thenReturn(Optional.of(session(2000L, lab1, prof2)));
+
+        CreateLabSessionResponseDto ownSess = CreateLabSessionResponseDto.builder()
+                .id(1000L).labId(100L).facultyId("FAC-1").build();
+        CreateLabSessionResponseDto otherSess = CreateLabSessionResponseDto.builder()
+                .id(2000L).labId(100L).facultyId("FAC-2").build();
+        when(labSessionService.getSessions(null, null, null)).thenReturn(List.of(ownSess, otherSess));
+        when(labSessionService.getSessionById(1000L)).thenReturn(ownSess);
+        when(attendanceService.getSessionAttendance(1000L))
+                .thenReturn(SessionAttendanceResponseDto.builder().sessionId(1000L).build());
+
+        // Professor sees only sessions assigned to them
+        mockMvc.perform(get("/api/sessions").header("Authorization", "Bearer " + profToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(1000));
+        mockMvc.perform(get("/api/sessions/1000").header("Authorization", "Bearer " + profToken))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/sessions/2000").header("Authorization", "Bearer " + profToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/sessions/1000/attendance").header("Authorization", "Bearer " + profToken))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/sessions/2000/attendance").header("Authorization", "Bearer " + profToken))
+                .andExpect(status().isForbidden());
 
         when(attendanceService.getBatchAttendanceSummary(1L, null, null))
                 .thenReturn(BatchAttendanceSummaryResponseDto.builder().batchId(1L).build());
@@ -308,7 +373,7 @@ class RoleAuthorizationTest {
                         .content(objectMapper.writeValueAsString(expReq)))
                 .andExpect(status().isCreated());
 
-        // Professor forbidden on HOD-only & Assistant-only endpoints
+        // Professor forbidden on HOD-only, Assistant-only, & session creation endpoints
         mockMvc.perform(get("/api/users").header("Authorization", "Bearer " + profToken))
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/sessions/1000/roster").header("Authorization", "Bearer " + profToken))

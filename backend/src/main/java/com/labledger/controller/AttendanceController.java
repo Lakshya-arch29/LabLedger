@@ -53,7 +53,7 @@ public class AttendanceController {
     }
 
     @GetMapping("/sessions/{id}/attendance")
-    @PreAuthorize("hasAnyRole('HOD', 'PROFESSOR') or (hasRole('LAB_ASSISTANT') and @authz.isAssistantAssignedToSession(#id, authentication))")
+    @PreAuthorize("hasRole('HOD') or (hasRole('PROFESSOR') and @authz.isProfessorAssignedToSession(#id, authentication)) or (hasRole('LAB_ASSISTANT') and @authz.isAssistantAssignedToSession(#id, authentication))")
     public ResponseEntity<SessionAttendanceResponseDto> getSessionAttendance(@PathVariable Long id) {
         return ResponseEntity.ok(attendanceService.getSessionAttendance(id));
     }

@@ -75,6 +75,11 @@ public class StudentController {
             sessions = sessions.stream()
                     .filter(s -> assignedLabIds.contains(s.getLabId()))
                     .toList();
+        } else if (authorizationService != null && authentication != null && authorizationService.isProfessor(authentication)) {
+            String facultyId = authorizationService.getCurrentFacultyId(authentication).orElse("");
+            sessions = sessions.stream()
+                    .filter(s -> s.getFacultyId() != null && s.getFacultyId().equalsIgnoreCase(facultyId))
+                    .toList();
         }
         return ResponseEntity.ok(sessions);
     }

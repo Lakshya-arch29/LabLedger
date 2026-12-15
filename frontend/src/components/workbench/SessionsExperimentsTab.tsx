@@ -9,8 +9,10 @@ import {
   type SubjectItem,
 } from '../../lib/api'
 import { Field, Panel, btnPrimaryCls, btnSecondaryCls, inputCls } from './ui'
+import type { VerifiedSession } from '../../types/auth'
 
 interface Props {
+  session: VerifiedSession
   onSuccess: (msg: string) => void
   onError: (err: unknown) => void
 }
@@ -19,7 +21,11 @@ function todayIso() {
   return new Date().toISOString().slice(0, 10)
 }
 
-export default function SessionsExperimentsTab({ onSuccess, onError }: Props) {
+export default function SessionsExperimentsTab({ session, onSuccess, onError }: Props) {
+  const isHod = session.role.id === 'hod'
+  const canManageSessions = session.role.id === 'hod'
+  const canManageExperiments = session.role.id === 'hod' || session.role.id === 'professor'
+
   const [professors, setProfessors] = useState<ProfessorItem[]>([])
   const [labs, setLabs] = useState<LabItem[]>([])
   const [batches, setBatches] = useState<BatchItem[]>([])
@@ -28,7 +34,7 @@ export default function SessionsExperimentsTab({ onSuccess, onError }: Props) {
 
   // Session form (create or edit)
   const [editingSessionId, setEditingSessionId] = useState<number | null>(null)
-  const [facultyId, setFacultyId] = useState('')
+  const [facultyId, setFacultyId] = useState(() => session.user?.facultyId ?? '')
   const [labName, setLabName] = useState('')
   const [batchName, setBatchName] = useState('')
   const [subjectName, setSubjectName] = useState('')
@@ -50,13 +56,13 @@ export default function SessionsExperimentsTab({ onSuccess, onError }: Props) {
 
   async function loadDropdowns() {
     const res = await Promise.allSettled([
-      api.getProfessors(),
+      isHod ? api.getProfessors() : Promise.resolve([] as ProfessorItem[]),
       api.getLabs(),
       api.getBatches(),
       api.getSubjects(),
       api.getSessions(),
     ])
-    if (res[0].status === 'fulfilled') setProfessors(res[0].value)
+    if (isHod && res[0].status === 'fulfilled') setProfessors(res[0].value)
     if (res[1].status === 'fulfilled') setLabs(res[1].value)
     if (res[2].status === 'fulfilled') setBatches(res[2].value)
     if (res[3].status === 'fulfilled') {
@@ -172,6 +178,7 @@ export default function SessionsExperimentsTab({ onSuccess, onError }: Props) {
 
   return (
     <div className="space-y-6">
+      {canManageSessions && (
       <Panel
         title={editingSessionId ? `Edit Lab Session #${editingSessionId}` : 'Schedule Lab Session'}
         subtitle="POST /api/sessions & PUT /api/sessions/{id} — Checks lab, batch, and professor time overlaps."
@@ -189,14 +196,24 @@ export default function SessionsExperimentsTab({ onSuccess, onError }: Props) {
       >
         <form onSubmit={handleSaveSession} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
           <Field label="Professor (faculty_id)">
-            <select className={inputCls} value={facultyId} onChange={(e) => setFacultyId(e.target.value)} required>
-              <option value="">Select professor</option>
-              {professors.map((p) => (
-                <option key={p.facultyId} value={p.facultyId}>
-                  {p.name} ({p.facultyId})
-                </option>
-              ))}
-            </select>
+            {professors.length > 0 ? (
+              <select className={inputCls} value={facultyId} onChange={(e) => setFacultyId(e.target.value)} required>
+                <option value="">Select professor</option>
+                {professors.map((p) => (
+                  <option key={p.facultyId} value={p.facultyId}>
+                    {p.name} ({p.facultyId})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                className={inputCls}
+                value={facultyId}
+                onChange={(e) => setFacultyId(e.target.value)}
+                placeholder="e.g. FAC-2041"
+                required
+              />
+            )}
           </Field>
           <Field label="Lab (optional if 1 lab)">
             <select className={inputCls} value={labName} onChange={(e) => setLabName(e.target.value)}>
@@ -262,6 +279,7 @@ export default function SessionsExperimentsTab({ onSuccess, onError }: Props) {
           </button>
         </form>
       </Panel>
+      )}
 
       <Panel
         title={`Lab Sessions (${sessions.length})`}
@@ -319,20 +337,24 @@ export default function SessionsExperimentsTab({ onSuccess, onError }: Props) {
                   <td className="px-3 py-2">{s.subjectCode}</td>
                   <td className="px-3 py-2">{s.professorName}</td>
                   <td className="px-3 py-2 text-right space-x-3">
-                    <button
-                      type="button"
-                      onClick={() => startEditSession(s)}
-                      className="text-[12px] underline text-pine cursor-pointer"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteSession(s.id)}
-                      className="text-[12px] underline text-bad cursor-pointer"
-                    >
-                      Delete
-                    </button>
+                    {canManageSessions && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => startEditSession(s)}
+                          className="text-[12px] underline text-pine cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteSession(s.id)}
+                          className="text-[12px] underline text-bad cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -364,52 +386,56 @@ export default function SessionsExperimentsTab({ onSuccess, onError }: Props) {
                 ))}
               </select>
             </Field>
-            <Field label="Exp No">
-              <input
-                type="number"
-                min={1}
-                className={inputCls}
-                value={expNo}
-                onChange={(e) => setExpNo(e.target.value)}
-                required
-              />
-            </Field>
-            <Field label="Title">
-              <input
-                className={inputCls}
-                value={expTitle}
-                onChange={(e) => setExpTitle(e.target.value)}
-                placeholder="e.g. ER Diagram"
-                required
-              />
-            </Field>
-            <Field label="Max Marks">
-              <input
-                type="number"
-                min={1}
-                className={inputCls}
-                value={expMaxMarks}
-                onChange={(e) => setExpMaxMarks(e.target.value)}
-                required
-              />
-            </Field>
-            <div className="flex gap-2">
-              <button type="button" onClick={handleSaveExperiment} className={`${btnPrimaryCls} flex-1`}>
-                {editingExpId ? 'Update Exp' : 'Add Exp'}
-              </button>
-              {editingExpId && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingExpId(null)
-                    setExpTitle('')
-                  }}
-                  className={btnSecondaryCls}
-                >
-                  Cancel
-                </button>
-              )}
-            </div>
+            {canManageExperiments && (
+              <>
+                <Field label="Exp No">
+                  <input
+                    type="number"
+                    min={1}
+                    className={inputCls}
+                    value={expNo}
+                    onChange={(e) => setExpNo(e.target.value)}
+                    required
+                  />
+                </Field>
+                <Field label="Title">
+                  <input
+                    className={inputCls}
+                    value={expTitle}
+                    onChange={(e) => setExpTitle(e.target.value)}
+                    placeholder="e.g. ER Diagram"
+                    required
+                  />
+                </Field>
+                <Field label="Max Marks">
+                  <input
+                    type="number"
+                    min={1}
+                    className={inputCls}
+                    value={expMaxMarks}
+                    onChange={(e) => setExpMaxMarks(e.target.value)}
+                    required
+                  />
+                </Field>
+                <div className="flex gap-2">
+                  <button type="button" onClick={handleSaveExperiment} className={`${btnPrimaryCls} flex-1`}>
+                    {editingExpId ? 'Update Exp' : 'Add Exp'}
+                  </button>
+                  {editingExpId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingExpId(null)
+                        setExpTitle('')
+                      }}
+                      className={btnSecondaryCls}
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
           </div>
 
           <div className="border border-rule overflow-x-auto">
@@ -431,18 +457,20 @@ export default function SessionsExperimentsTab({ onSuccess, onError }: Props) {
                     <td className="px-3 py-2">{exp.title}</td>
                     <td className="px-3 py-2 font-mono text-[12px]">{exp.maxMarks}</td>
                     <td className="px-3 py-2 text-right">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingExpId(exp.id)
-                          setExpNo(String(exp.expNo))
-                          setExpTitle(exp.title)
-                          setExpMaxMarks(String(exp.maxMarks))
-                        }}
-                        className="text-[12px] underline text-pine cursor-pointer"
-                      >
-                        Edit
-                      </button>
+                      {canManageExperiments && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingExpId(exp.id)
+                            setExpNo(String(exp.expNo))
+                            setExpTitle(exp.title)
+                            setExpMaxMarks(String(exp.maxMarks))
+                          }}
+                          className="text-[12px] underline text-pine cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}

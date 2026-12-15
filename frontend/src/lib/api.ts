@@ -128,17 +128,17 @@ export interface ChangePasswordRequest {
 
 export interface UserItem {
   id: number
-  loginId: string
+  username: string
   role: RoleEnum
   active: boolean
   createdAt: string
 }
 
 export interface CreateUserResponse {
-  loginId: string
-  passwordHash: string
+  username: string
   role: RoleEnum
   createdAt: string
+  message?: string
 }
 
 export interface StudentItem {
@@ -328,7 +328,7 @@ export const api = {
 
   // Users & profiles
   getUsers: () => request<UserItem[]>('/api/users'),
-  createUser: (body: { loginId: string; role: RoleEnum }) =>
+  createUser: (body: { username: string; role: RoleEnum }) =>
     request<CreateUserResponse>('/api/users', { method: 'POST', body: JSON.stringify(body) }),
 
   getStudents: () => request<StudentItem[]>('/api/students'),

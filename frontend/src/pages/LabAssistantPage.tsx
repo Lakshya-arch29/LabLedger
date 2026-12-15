@@ -3,45 +3,19 @@ import type { VerifiedSession } from '../types/auth'
 import type { ThemeMode } from '../components/ThemeToggle'
 import DashboardShell, { type ShellSection } from '../components/DashboardShell'
 import ProfileCard from '../components/ProfileCard'
-import ScheduleSection from '../components/professor/ScheduleSection'
-import EntrySection from '../components/assistant/EntrySection'
-import ReportsSection from '../components/assistant/ReportsSection'
-import { ASSISTANT_BATCHES, ASSISTANT_PROFESSOR, LAB_ASSISTANT, ensureSeedReports } from '../data/labAssistant'
-import { getAttendance, getReports, useLedgerVersion } from '../data/ledgerStore'
-import { sessionsForBatch } from '../data/professor'
-import { TODAY } from '../lib/dates'
+import ChangePasswordCard from '../components/ChangePasswordCard'
+import AttendanceTab from '../components/workbench/AttendanceTab'
+import MarksAuditTab from '../components/workbench/MarksAuditTab'
+import { StatusBanner } from '../components/workbench/ui'
+import { api, type LabItem, type LabSessionItem } from '../lib/api'
 
-type SectionId = 'profile' | 'schedule' | 'entry' | 'reports'
+type SectionId = 'profile' | 'sessions' | 'attendance' | 'marks'
 
 const SECTIONS: ShellSection<SectionId>[] = [
-  {
-    id: 'profile',
-    index: '01',
-    label: 'Profile',
-    title: 'Your profile',
-    lede: 'Your details as recorded by the department. Contact the office to correct anything.',
-  },
-  {
-    id: 'schedule',
-    index: '02',
-    label: 'Weekly schedule',
-    title: 'Weekly schedule',
-    lede: 'Practical sessions you run this week. Select a session to see which experiments are done and which remain.',
-  },
-  {
-    id: 'entry',
-    index: '03',
-    label: 'Enter marks',
-    title: 'Attendance & marks',
-    lede: 'Choose a session, then take attendance or enter marks for every student. Export the sheets to Excel.',
-  },
-  {
-    id: 'reports',
-    index: '04',
-    label: 'Reports',
-    title: 'Mismatch reports',
-    lede: 'Students who think their marks are wrong report them here. Verify against the certified journal and correct or keep the entry.',
-  },
+  { id: 'profile', index: '01', label: 'Profile', title: 'Your profile', lede: 'Your staff details and assigned labs.' },
+  { id: 'sessions', index: '02', label: 'Assigned sessions', title: 'Assigned lab sessions', lede: 'Sessions scheduled in labs assigned to you.' },
+  { id: 'attendance', index: '03', label: 'Attendance', title: 'Take / update attendance', lede: 'Select an assigned session and submit or update attendance.' },
+  { id: 'marks', index: '04', label: 'Marks', title: 'Enter / update marks', lede: 'Enter single or bulk marks for experiments.' },
 ]
 
 interface LabAssistantPageProps {
@@ -52,82 +26,123 @@ interface LabAssistantPageProps {
   onSignOut: () => void
 }
 
-export default function LabAssistantPage({ session, theme, onToggleTheme, onOpenWorkbench, onSignOut }: LabAssistantPageProps) {
+export default function LabAssistantPage({
+  session,
+  theme,
+  onToggleTheme,
+  onOpenWorkbench,
+  onSignOut,
+}: LabAssistantPageProps) {
   const [active, setActive] = useState<SectionId>('profile')
-  const [entrySessionId, setEntrySessionId] = useState<string | null>(null)
-  const displayName = session.user?.name || session.user?.username || LAB_ASSISTANT.fullName
+  const [labs, setLabs] = useState<LabItem[]>([])
+  const [sessions, setSessions] = useState<LabSessionItem[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState<string | null>(null)
+
+  const displayName = session.user?.name || session.user?.username || session.identifier
   const displayInitials = displayName.slice(0, 2).toUpperCase()
-  const displayStaffId = session.user?.staffId || LAB_ASSISTANT.staffId
-  useLedgerVersion()
+  const staffId = session.user?.staffId || session.identifier
 
   useEffect(() => {
-    ensureSeedReports()
-  }, [])
+    Promise.allSettled([api.getLabs(), api.getSessions()]).then((res) => {
+      if (res[0].status === 'fulfilled') setLabs(res[0].value)
+      if (res[1].status === 'fulfilled') setSessions(res[1].value)
+    })
+  }, [active])
 
-  const batchIds = new Set(ASSISTANT_BATCHES.map((b) => b.id))
-  const openReports = getReports().filter((r) => r.status === 'open' && batchIds.has(r.batchId)).length
-  const todaysPending = ASSISTANT_BATCHES.flatMap(sessionsForBatch).filter(
-    (s) => s.date.toDateString() === TODAY.toDateString() && !getAttendance(s.id),
-  ).length
-
-  const badges: Partial<Record<SectionId, ShellSection<SectionId>['badge']>> = {
-    entry: todaysPending ? { count: todaysPending, tone: 'bg-warn/15 text-warn', label: 'sessions today without attendance' } : undefined,
-    reports: openReports ? { count: openReports, tone: 'bg-bad/15 text-bad', label: 'reports to review' } : undefined,
+  const handleError = (err: unknown) => {
+    setSuccess(null)
+    setError(err instanceof Error ? err.message : String(err))
+  }
+  const handleSuccess = (msg: string) => {
+    setError(null)
+    setSuccess(msg)
   }
 
   return (
     <DashboardShell
-      user={{ name: displayName, initials: displayInitials, caption: `Lab Assistant · ${displayStaffId}` }}
+      user={{ name: displayName, initials: displayInitials, caption: `Lab Assistant · ${staffId}` }}
       greetingName={displayName.split(' ')[0]}
       navLabel="Lab assistant sections"
-      sections={SECTIONS.map((s) => ({ ...s, badge: badges[s.id] }))}
+      sections={SECTIONS}
       active={active}
       onSelect={(id) => {
         setActive(id)
-        if (id !== 'entry') setEntrySessionId(null)
+        setError(null)
+        setSuccess(null)
       }}
       theme={theme}
       onToggleTheme={onToggleTheme}
       onOpenWorkbench={onOpenWorkbench}
       onSignOut={onSignOut}
     >
+      <StatusBanner error={error} success={success} onClear={() => { setError(null); setSuccess(null) }} />
+
       {active === 'profile' && (
-        <ProfileCard
-          name={displayName}
-          initials={displayInitials}
-          idLine={displayStaffId}
-          tag="Lab staff"
-          badge="Verified lab staff"
-          fields={[
-            { label: 'Full name', value: displayName },
-            { label: 'Staff ID', value: displayStaffId, mono: true },
-            { label: 'Designation', value: LAB_ASSISTANT.designation },
-            { label: 'Department', value: LAB_ASSISTANT.department },
-            { label: 'Labs assigned', value: LAB_ASSISTANT.labs.join(', ') },
-            {
-              label: 'Batches assigned',
-              value: ASSISTANT_BATCHES.map((b) => b.id).join(', '),
-              note: `${ASSISTANT_PROFESSOR.subjectCode} practicals with ${ASSISTANT_PROFESSOR.shortName}`,
-            },
-            { label: 'Shift', value: LAB_ASSISTANT.shift },
-            { label: 'Phone', value: LAB_ASSISTANT.phone, mono: true },
-            { label: 'Email', value: LAB_ASSISTANT.email },
-            { label: 'Login ID', value: session.identifier, mono: true, note: 'Used for verification' },
-          ]}
-        />
+        <div className="space-y-6">
+          <ProfileCard
+            name={displayName}
+            initials={displayInitials}
+            idLine={staffId}
+            tag="Lab staff"
+            badge="Verified lab staff"
+            fields={[
+              { label: 'Full name', value: displayName },
+              { label: 'Staff ID', value: staffId, mono: true },
+              { label: 'Username', value: session.user?.username || session.identifier, mono: true },
+              { label: 'Assigned labs', value: labs.length ? labs.map((l) => l.name).join(', ') : 'None assigned yet' },
+            ]}
+          />
+          <ChangePasswordCard />
+        </div>
       )}
-      {active === 'schedule' && (
-        <ScheduleSection
-          batches={ASSISTANT_BATCHES}
-          viewer="assistant"
-          onOpenSession={(s) => {
-            setEntrySessionId(s.id)
-            setActive('entry')
-          }}
-        />
+
+      {active === 'sessions' && (
+        <div className="bg-paper border border-rule overflow-x-auto">
+          <table className="w-full text-left text-[13px]">
+            <thead className="border-b border-rule font-mono text-[10px] tracking-[0.12em] uppercase text-ink-faint">
+              <tr>
+                <th className="px-5 py-2.5 font-normal">ID</th>
+                <th className="px-3 py-2.5 font-normal">Date</th>
+                <th className="px-3 py-2.5 font-normal">Time</th>
+                <th className="px-3 py-2.5 font-normal">Lab</th>
+                <th className="px-3 py-2.5 font-normal">Batch</th>
+                <th className="px-3 py-2.5 font-normal">Subject</th>
+                <th className="px-5 py-2.5 font-normal">Professor</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-rule">
+              {sessions.map((s) => (
+                <tr key={s.id}>
+                  <td className="px-5 py-3 font-mono text-[12px]">#{s.id}</td>
+                  <td className="px-3 py-3 font-mono text-[12px]">{s.sessionDate}</td>
+                  <td className="px-3 py-3 font-mono text-[12px]">
+                    {s.startTime}–{s.endTime}
+                  </td>
+                  <td className="px-3 py-3">{s.labName}</td>
+                  <td className="px-3 py-3 font-mono text-[12px]">{s.batchName}</td>
+                  <td className="px-3 py-3">{s.subjectCode}</td>
+                  <td className="px-5 py-3">{s.professorName}</td>
+                </tr>
+              ))}
+              {sessions.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="px-5 py-6 text-center text-ink-muted">
+                    No sessions scheduled in your assigned lab yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
-      {active === 'entry' && <EntrySection initialSessionId={entrySessionId} />}
-      {active === 'reports' && <ReportsSection />}
+
+      {active === 'attendance' && (
+        <AttendanceTab session={session} onSuccess={handleSuccess} onError={handleError} />
+      )}
+      {active === 'marks' && (
+        <MarksAuditTab session={session} onSuccess={handleSuccess} onError={handleError} />
+      )}
     </DashboardShell>
   )
 }
