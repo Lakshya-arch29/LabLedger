@@ -19,15 +19,18 @@ import com.labledger.exception.ResourceNotFoundException;
 import com.labledger.repository.BatchRepository;
 import com.labledger.repository.ExperimentRepository;
 import com.labledger.repository.LabAssistantRepository;
+import com.labledger.repository.LabSessionRepository;
 import com.labledger.repository.MarksAuditLogRepository;
 import com.labledger.repository.MarksRepository;
 import com.labledger.repository.StudentRepository;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -44,14 +47,16 @@ public class MarksService {
     private final LabAssistantRepository labAssistantRepository;
     private final BatchRepository batchRepository;
     private final ExperimentService experimentService;
-
+    private final LabSessionRepository labSessionRepository;
+ 
     public MarksService(MarksRepository marksRepository,
                         MarksAuditLogRepository marksAuditLogRepository,
                         ExperimentRepository experimentRepository,
                         StudentRepository studentRepository,
                         LabAssistantRepository labAssistantRepository,
                         BatchRepository batchRepository,
-                        ExperimentService experimentService) {
+                        ExperimentService experimentService,
+                    LabSessionRepository labSessionRepository) {
         this.marksRepository = marksRepository;
         this.marksAuditLogRepository = marksAuditLogRepository;
         this.experimentRepository = experimentRepository;
@@ -59,6 +64,7 @@ public class MarksService {
         this.labAssistantRepository = labAssistantRepository;
         this.batchRepository = batchRepository;
         this.experimentService = experimentService;
+        this.labSessionRepository = labSessionRepository;
     }
 
     @Transactional
@@ -68,7 +74,8 @@ public class MarksService {
 
         student foundStudent = findStudentByRollNoOrThrow(rollNo);
         LabAssistant assistant = resolveAssistant(dto.getStaffId());
-
+        assertAssistantAssignedToBatchSubject(foundStudent.getBatch(), experiment.getSubject(), assistant);
+       
         Optional<Marks> existingOpt = marksRepository.findByStudentIdAndExperimentIdWithDetails(
                 foundStudent.getId(), experiment.getId()
         );
@@ -128,6 +135,7 @@ public class MarksService {
         }
 
         List<Long> studentIds = new ArrayList<>();
+        Set<Long> verifiedBatchIds = new HashSet<>();
         for (String rollNo : uniqueRollNos) {
             student s = studentByRollNo.get(rollNo);
             if (s == null) {
@@ -138,6 +146,9 @@ public class MarksService {
                         "Student " + rollNo + " belongs to batch " + s.getBatch().getName()
                                 + ", not " + expectedBatch.getName()
                 );
+            }
+            if (verifiedBatchIds.add(s.getBatch().getId())) {
+                assertAssistantAssignedToBatchSubject(s.getBatch(), experiment.getSubject(), assistant);
             }
             studentIds.add(s.getId());
         }
@@ -288,6 +299,18 @@ public class MarksService {
         if (marksObtained < 0 || marksObtained > maxMarks) {
             throw new InvalidRequestException(
                     "Marks obtained (" + marksObtained + ") must be between 0 and max_marks (" + maxMarks + ")"
+            );
+        }
+    }
+
+    private void assertAssistantAssignedToBatchSubject(Batch batch, subject subj, LabAssistant assistant) {
+        boolean assigned = labSessionRepository.existsForBatchSubjectAndAssistant(
+                batch.getId(), subj.getId(), assistant.getId()
+        );
+        if (!assigned) {
+            throw new AccessDeniedException(
+                    "You are not assigned to any lab session for batch "
+                            + batch.getName() + " and subject " + subj.getCode()
             );
         }
     }

@@ -19,6 +19,7 @@ import com.labledger.exception.ResourceNotFoundException;
 import com.labledger.repository.BatchRepository;
 import com.labledger.repository.ExperimentRepository;
 import com.labledger.repository.LabAssistantRepository;
+import com.labledger.repository.LabSessionRepository;
 import com.labledger.repository.MarksAuditLogRepository;
 import com.labledger.repository.MarksRepository;
 import com.labledger.repository.StudentRepository;
@@ -29,6 +30,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.time.Instant;
 import java.util.List;
@@ -49,6 +51,7 @@ class MarksServiceTest {
     @Mock private LabAssistantRepository labAssistantRepository;
     @Mock private BatchRepository batchRepository;
     @Mock private ExperimentService experimentService;
+    @Mock private LabSessionRepository labSessionRepository;
 
     @InjectMocks
     private MarksService marksService;
@@ -103,6 +106,7 @@ class MarksServiceTest {
         when(experimentRepository.findByIdWithDetails(10L)).thenReturn(Optional.of(experiment));
         when(studentRepository.findByRollNoWithDetails("23101")).thenReturn(Optional.of(student1));
         when(labAssistantRepository.findBystaffId("LA-101")).thenReturn(assistant);
+        when(labSessionRepository.existsForBatchSubjectAndAssistant(2L, 1L, 5L)).thenReturn(true);
         when(marksRepository.findByStudentIdAndExperimentIdWithDetails(100L, 10L)).thenReturn(Optional.empty());
         when(marksRepository.save(any(Marks.class))).thenAnswer(inv -> {
             Marks m = inv.getArgument(0);
@@ -139,6 +143,7 @@ class MarksServiceTest {
         when(experimentRepository.findByIdWithDetails(10L)).thenReturn(Optional.of(experiment));
         when(studentRepository.findByRollNoWithDetails("23101")).thenReturn(Optional.of(student1));
         when(labAssistantRepository.findBystaffId("LA-101")).thenReturn(assistant);
+        when(labSessionRepository.existsForBatchSubjectAndAssistant(2L, 1L, 5L)).thenReturn(true);
         when(marksRepository.findByStudentIdAndExperimentIdWithDetails(100L, 10L)).thenReturn(Optional.of(existing));
         when(marksRepository.save(any(Marks.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -168,6 +173,7 @@ class MarksServiceTest {
         when(experimentRepository.findByIdWithDetails(10L)).thenReturn(Optional.of(experiment));
         when(studentRepository.findByRollNoWithDetails("23101")).thenReturn(Optional.of(student1));
         when(labAssistantRepository.findBystaffId("LA-101")).thenReturn(assistant);
+        when(labSessionRepository.existsForBatchSubjectAndAssistant(2L, 1L, 5L)).thenReturn(true);
         when(marksRepository.findByStudentIdAndExperimentIdWithDetails(100L, 10L)).thenReturn(Optional.of(existing));
 
         MarkResponseDto response = marksService.enterOrUpdateMark(10L, "23101", dto);
@@ -203,6 +209,7 @@ class MarksServiceTest {
         when(labAssistantRepository.findBystaffId("LA-101")).thenReturn(assistant);
         when(batchRepository.findByName("COMP-A1")).thenReturn(Optional.of(batch));
         when(studentRepository.findByRollNoInWithDetails(any())).thenReturn(List.of(student1, student2));
+        when(labSessionRepository.existsForBatchSubjectAndAssistant(2L, 1L, 5L)).thenReturn(true);
         when(marksRepository.findByExperimentIdAndStudentIdIn(eq(10L), anyList())).thenReturn(List.of());
         when(marksRepository.saveAll(anyList())).thenAnswer(inv -> {
             List<Marks> list = inv.getArgument(0);
@@ -243,6 +250,7 @@ class MarksServiceTest {
         when(labAssistantRepository.findBystaffId("LA-101")).thenReturn(assistant);
         when(batchRepository.findByName("COMP-A1")).thenReturn(Optional.of(batch));
         when(studentRepository.findByRollNoInWithDetails(any())).thenReturn(List.of(student1));
+        when(labSessionRepository.existsForBatchSubjectAndAssistant(2L, 1L, 5L)).thenReturn(true);
         when(marksRepository.findByExperimentIdAndStudentIdIn(eq(10L), anyList())).thenReturn(List.of(existing));
 
         assertThrows(DuplicateResourceException.class, () -> marksService.bulkEnterMarks(10L, dto));
@@ -262,6 +270,38 @@ class MarksServiceTest {
         when(labAssistantRepository.findBystaffId("LA-101")).thenReturn(assistant);
 
         assertThrows(InvalidRequestException.class, () -> marksService.bulkEnterMarks(10L, dto));
+    }
+
+    @Test
+    void enterOrUpdateMark_throwsAccessDenied_whenAssistantNotAssignedToSession() {
+        EnterMarkRequestDto dto = new EnterMarkRequestDto((short) 18, "LA-101");
+
+        when(experimentRepository.findByIdWithDetails(10L)).thenReturn(Optional.of(experiment));
+        when(studentRepository.findByRollNoWithDetails("23101")).thenReturn(Optional.of(student1));
+        when(labAssistantRepository.findBystaffId("LA-101")).thenReturn(assistant);
+        when(labSessionRepository.existsForBatchSubjectAndAssistant(2L, 1L, 5L)).thenReturn(false);
+
+        assertThrows(AccessDeniedException.class,
+                () -> marksService.enterOrUpdateMark(10L, "23101", dto));
+        verifyNoInteractions(marksRepository, marksAuditLogRepository);
+    }
+
+    @Test
+    void bulkEnterMarks_throwsAccessDenied_whenAssistantNotAssignedToSession() {
+        BulkMarksRequestDto dto = new BulkMarksRequestDto(
+                "LA-101", null, "COMP-A1",
+                List.of(new BulkMarkEntryDto("23101", (short) 18))
+        );
+
+        when(experimentRepository.findByIdWithDetails(10L)).thenReturn(Optional.of(experiment));
+        when(labAssistantRepository.findBystaffId("LA-101")).thenReturn(assistant);
+        when(batchRepository.findByName("COMP-A1")).thenReturn(Optional.of(batch));
+        when(studentRepository.findByRollNoInWithDetails(any())).thenReturn(List.of(student1));
+        when(labSessionRepository.existsForBatchSubjectAndAssistant(2L, 1L, 5L)).thenReturn(false);
+
+        assertThrows(AccessDeniedException.class,
+                () -> marksService.bulkEnterMarks(10L, dto));
+        verifyNoInteractions(marksRepository, marksAuditLogRepository);
     }
 
     @Test
