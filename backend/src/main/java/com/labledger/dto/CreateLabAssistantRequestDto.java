@@ -1,16 +1,16 @@
 package com.labledger.dto;
 
 public class CreateLabAssistantRequestDto {
-    private String loginId;
+    private String username;
     private String staffId;
     private String name;
 
-    public String getLoginId() {
-        return loginId;
+    public String getUsername() {
+        return username;
     }
 
-    public void setLoginId(String loginId) {
-        this.loginId = loginId;
+    public void setUsername(String username) {
+        this.username = username;
     }
 
     public String getStaffId() {

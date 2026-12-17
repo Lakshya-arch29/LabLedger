@@ -76,6 +76,8 @@ public class AuthService {
         AuthMeResponseDto.AuthMeResponseDtoBuilder builder = AuthMeResponseDto.builder()
                 .id(user.getId())
                 .username(user.getUsername())
+                .email(user.getEmail())
+                .dob(user.getDob())
                 .role(user.getRole())
                 .active(user.isActive());
 

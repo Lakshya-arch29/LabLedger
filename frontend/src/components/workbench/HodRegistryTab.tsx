@@ -5,7 +5,7 @@ import {
   type LabAssistantItem,
   type LabItem,
   type ProfessorItem,
-  type ProfessorLabItem,
+  type ProfessorSubjectItem,
   type RoleEnum,
   type StudentItem,
   type SubjectItem,
@@ -28,23 +28,26 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
   const [labs, setLabs] = useState<LabItem[]>([])
 
   // Create forms
-  const [userLoginId, setUserLoginId] = useState('')
+  const [newUsername, setNewUsername] = useState('')
+  const [userEmail, setUserEmail] = useState('')
+  const [userDob, setUserDob] = useState('')
   const [userRole, setUserRole] = useState<RoleEnum>('STUDENT')
 
-  const [studentLoginId, setStudentLoginId] = useState('')
+  const [studentUsername, setStudentUsername] = useState('')
   const [studentName, setStudentName] = useState('')
 
-  const [profLoginId, setProfLoginId] = useState('')
+  const [profUsername, setProfUsername] = useState('')
   const [profFacultyId, setProfFacultyId] = useState('')
   const [profName, setProfName] = useState('')
 
-  const [laLoginId, setLaLoginId] = useState('')
+  const [laUsername, setLaUsername] = useState('')
   const [laStaffId, setLaStaffId] = useState('')
   const [laName, setLaName] = useState('')
 
   const [newLabName, setNewLabName] = useState('')
   const [selectedLab, setSelectedLab] = useState('')
-  const [labProfessors, setLabProfessors] = useState<ProfessorLabItem[]>([])
+  const [selectedSubject, setSelectedSubject] = useState('')
+  const [subjectProfessors, setSubjectProfessors] = useState<ProfessorSubjectItem[]>([])
   const [assignFacultyId, setAssignFacultyId] = useState('')
   const [newAssistantStaffId, setNewAssistantStaffId] = useState('')
 
@@ -66,7 +69,12 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
     if (results[2].status === 'fulfilled') setProfessors(results[2].value)
     if (results[3].status === 'fulfilled') setAssistants(results[3].value)
     if (results[4].status === 'fulfilled') setBatches(results[4].value)
-    if (results[5].status === 'fulfilled') setSubjects(results[5].value)
+    if (results[5].status === 'fulfilled') {
+      setSubjects(results[5].value)
+      if (!selectedSubject && results[5].value.length > 0) {
+        setSelectedSubject(results[5].value[0].code)
+      }
+    }
     if (results[6].status === 'fulfilled') {
       setLabs(results[6].value)
       if (!selectedLab && results[6].value.length > 0) {
@@ -80,12 +88,12 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
   }, [])
 
   useEffect(() => {
-    if (!selectedLab) {
-      setLabProfessors([])
+    if (!selectedSubject) {
+      setSubjectProfessors([])
       return
     }
-    api.getLabProfessors(selectedLab).then(setLabProfessors).catch(() => setLabProfessors([]))
-  }, [selectedLab])
+    api.getSubjectProfessors(selectedSubject).then(setSubjectProfessors).catch(() => setSubjectProfessors([]))
+  }, [selectedSubject])
 
   useEffect(() => {
     if (!selectedBatchId) {
@@ -101,9 +109,16 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
   async function handleCreateUser(e: FormEvent) {
     e.preventDefault()
     try {
-      const created = await api.createUser({ username: userLoginId.trim(), role: userRole })
+      const created = await api.createUser({
+        username: newUsername.trim(),
+        email: userEmail.trim(),
+        dob: userDob || undefined,
+        role: userRole,
+      })
       onSuccess(`Created user ${created.username} (${created.role})${created.message ? ` — ${created.message}` : ''}`)
-      setUserLoginId('')
+      setNewUsername('')
+      setUserEmail('')
+      setUserDob('')
       await refreshAll()
     } catch (err) {
       onError(err)
@@ -113,9 +128,9 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
   async function handleCreateStudent(e: FormEvent) {
     e.preventDefault()
     try {
-      const created = await api.createStudent({ loginId: studentLoginId.trim(), name: studentName.trim() })
+      const created = await api.createStudent({ username: studentUsername.trim(), name: studentName.trim() })
       onSuccess(`Created student ${created.name} (Roll ${created.rollNo}, Batch ${created.batchName})`)
-      setStudentLoginId('')
+      setStudentUsername('')
       setStudentName('')
       await refreshAll()
     } catch (err) {
@@ -127,12 +142,12 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
     e.preventDefault()
     try {
       const created = await api.createProfessor({
-        loginId: profLoginId.trim(),
+        username: profUsername.trim(),
         facultyId: profFacultyId.trim(),
         name: profName.trim(),
       })
       onSuccess(`Created professor ${created.name} (${created.facultyId})`)
-      setProfLoginId('')
+      setProfUsername('')
       setProfFacultyId('')
       setProfName('')
       await refreshAll()
@@ -145,12 +160,12 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
     e.preventDefault()
     try {
       const created = await api.createLabAssistant({
-        loginId: laLoginId.trim(),
+        username: laUsername.trim(),
         staffId: laStaffId.trim(),
         name: laName.trim(),
       })
       onSuccess(`Created lab assistant ${created.name} (${created.staffId})`)
-      setLaLoginId('')
+      setLaUsername('')
       setLaStaffId('')
       setLaName('')
       await refreshAll()
@@ -173,23 +188,23 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
   }
 
   async function handleAssignProfessor() {
-    if (!selectedLab || !assignFacultyId) return
+    if (!selectedSubject || !assignFacultyId) return
     try {
-      await api.assignProfessorToLab(selectedLab, assignFacultyId)
-      onSuccess(`Assigned ${assignFacultyId} to ${selectedLab}`)
+      await api.assignProfessorToSubject(selectedSubject, assignFacultyId)
+      onSuccess(`Assigned ${assignFacultyId} to ${selectedSubject}`)
       setAssignFacultyId('')
-      setLabProfessors(await api.getLabProfessors(selectedLab))
+      setSubjectProfessors(await api.getSubjectProfessors(selectedSubject))
     } catch (err) {
       onError(err)
     }
   }
 
   async function handleRemoveProfessor(facultyId: string) {
-    if (!selectedLab) return
+    if (!selectedSubject) return
     try {
-      await api.removeProfessorFromLab(selectedLab, facultyId)
-      onSuccess(`Removed ${facultyId} from ${selectedLab}`)
-      setLabProfessors(await api.getLabProfessors(selectedLab))
+      await api.removeProfessorFromSubject(selectedSubject, facultyId)
+      onSuccess(`Removed ${facultyId} from ${selectedSubject}`)
+      setSubjectProfessors(await api.getSubjectProfessors(selectedSubject))
     } catch (err) {
       onError(err)
     }
@@ -212,16 +227,34 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Panel
           title="1. Create Account"
-          subtitle="POST /api/users — Create login ID first before creating a profile."
+          subtitle="POST /api/users — Create username, email, and role first before creating a profile."
         >
-          <form onSubmit={handleCreateUser} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-            <Field label="Login ID">
+          <form onSubmit={handleCreateUser} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+            <Field label="Username">
               <input
                 className={inputCls}
-                value={userLoginId}
-                onChange={(e) => setUserLoginId(e.target.value)}
+                value={newUsername}
+                onChange={(e) => setNewUsername(e.target.value)}
                 placeholder="e.g. STU-105"
                 required
+              />
+            </Field>
+            <Field label="Email">
+              <input
+                type="email"
+                className={inputCls}
+                value={userEmail}
+                onChange={(e) => setUserEmail(e.target.value)}
+                placeholder="user@labledger.edu"
+                required
+              />
+            </Field>
+            <Field label="Date of Birth">
+              <input
+                type="date"
+                className={inputCls}
+                value={userDob}
+                onChange={(e) => setUserDob(e.target.value)}
               />
             </Field>
             <Field label="Role">
@@ -240,11 +273,11 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
 
         <Panel title="2. Create Student Profile" subtitle="POST /api/students — Auto-assigns roll number and batch.">
           <form onSubmit={handleCreateStudent} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-            <Field label="Login ID">
+            <Field label="Username">
               <input
                 className={inputCls}
-                value={studentLoginId}
-                onChange={(e) => setStudentLoginId(e.target.value)}
+                value={studentUsername}
+                onChange={(e) => setStudentUsername(e.target.value)}
                 placeholder="STU-105"
                 required
               />
@@ -266,11 +299,11 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
 
         <Panel title="3. Create Professor Profile" subtitle="POST /api/professor">
           <form onSubmit={handleCreateProfessor} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-            <Field label="Login ID">
+            <Field label="Username">
               <input
                 className={inputCls}
-                value={profLoginId}
-                onChange={(e) => setProfLoginId(e.target.value)}
+                value={profUsername}
+                onChange={(e) => setProfUsername(e.target.value)}
                 placeholder="FAC-201"
                 required
               />
@@ -301,11 +334,11 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
 
         <Panel title="4. Create Lab Assistant Profile" subtitle="POST /api/lab-assistants">
           <form onSubmit={handleCreateAssistant} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-            <Field label="Login ID">
+            <Field label="Username">
               <input
                 className={inputCls}
-                value={laLoginId}
-                onChange={(e) => setLaLoginId(e.target.value)}
+                value={laUsername}
+                onChange={(e) => setLaUsername(e.target.value)}
                 placeholder="LA-101"
                 required
               />
@@ -434,32 +467,51 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
             </Field>
 
             {selectedLab && (
+              <div className="flex gap-3 items-end">
+                <div className="flex-1">
+                  <Field label="Change Assigned Assistant">
+                    <select
+                      className={inputCls}
+                      value={newAssistantStaffId}
+                      onChange={(e) => setNewAssistantStaffId(e.target.value)}
+                    >
+                      <option value="">Select assistant</option>
+                      {assistants.map((a) => (
+                        <option key={a.staffId} value={a.staffId}>
+                          {a.name} ({a.staffId})
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+                <button type="button" onClick={handleChangeAssistant} className={btnSecondaryCls}>
+                  Update Assistant
+                </button>
+              </div>
+            )}
+
+            <hr className="border-rule" />
+
+            <Field label="Selected Subject (Professor Assignment)">
+              <select
+                className={inputCls}
+                value={selectedSubject}
+                onChange={(e) => setSelectedSubject(e.target.value)}
+              >
+                <option value="">Select a subject</option>
+                {subjects.map((sub) => (
+                  <option key={sub.code} value={sub.code}>
+                    {sub.code} — {sub.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            {selectedSubject && (
               <>
                 <div className="flex gap-3 items-end">
                   <div className="flex-1">
-                    <Field label="Change Assigned Assistant">
-                      <select
-                        className={inputCls}
-                        value={newAssistantStaffId}
-                        onChange={(e) => setNewAssistantStaffId(e.target.value)}
-                      >
-                        <option value="">Select assistant</option>
-                        {assistants.map((a) => (
-                          <option key={a.staffId} value={a.staffId}>
-                            {a.name} ({a.staffId})
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-                  </div>
-                  <button type="button" onClick={handleChangeAssistant} className={btnSecondaryCls}>
-                    Update Assistant
-                  </button>
-                </div>
-
-                <div className="flex gap-3 items-end">
-                  <div className="flex-1">
-                    <Field label="Assign Professor to Lab">
+                    <Field label="Assign Professor to Subject">
                       <select
                         className={inputCls}
                         value={assignFacultyId}
@@ -481,10 +533,10 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
 
                 <div className="border border-rule p-3 bg-canvas/50">
                   <p className="font-mono text-[10px] uppercase text-ink-faint mb-2">
-                    Assigned Professors ({labProfessors.length})
+                    Assigned Professors for {selectedSubject} ({subjectProfessors.length})
                   </p>
                   <ul className="space-y-1.5 text-[13px]">
-                    {labProfessors.map((p) => (
+                    {subjectProfessors.map((p) => (
                       <li key={p.facultyId} className="flex items-center justify-between">
                         <span>
                           {p.professorName} <span className="font-mono text-[12px] text-ink-muted">({p.facultyId})</span>
@@ -498,7 +550,7 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
                         </button>
                       </li>
                     ))}
-                    {labProfessors.length === 0 && <li className="text-ink-faint">No professors assigned yet.</li>}
+                    {subjectProfessors.length === 0 && <li className="text-ink-faint">No professors assigned yet.</li>}
                   </ul>
                 </div>
               </>

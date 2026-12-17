@@ -103,6 +103,8 @@ export default function StudentPage({ session, theme, onToggleTheme, onOpenWorkb
               { label: 'Roll number', value: rollNo || '—', mono: true },
               { label: 'Batch', value: batchName, mono: true },
               { label: 'Username', value: session.user?.username || session.identifier, mono: true },
+              { label: 'Email', value: session.user?.email || '—' },
+              { label: 'Date of birth', value: session.user?.dob || '—', mono: true },
             ]}
           />
           <ChangePasswordCard />

@@ -1,7 +1,7 @@
 package com.labledger.repository;
 
 import com.labledger.entity.LabSession;
-import com.labledger.entity.ProfessorLab;
+import com.labledger.entity.ProfessorSubject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -28,15 +28,15 @@ public class LabSessionRepositoryImpl implements LabSessionRepositoryCustom {
         CriteriaQuery<LabSession> query = cb.createQuery(LabSession.class);
         Root<LabSession> root = query.from(LabSession.class);
 
-        Fetch<LabSession, ProfessorLab> plFetch = root.fetch("professorLab", JoinType.INNER);
-        plFetch.fetch("professor", JoinType.INNER);
-        plFetch.fetch("lab", JoinType.INNER);
+        Fetch<LabSession, ProfessorSubject> psFetch = root.fetch("professorSubject", JoinType.INNER);
+        psFetch.fetch("professor", JoinType.INNER);
+        psFetch.fetch("subject", JoinType.INNER);
+        root.fetch("lab", JoinType.INNER);
         root.fetch("batch", JoinType.INNER);
-        root.fetch("subject", JoinType.INNER);
 
         List<Predicate> predicates = new ArrayList<>();
         if (labId != null) {
-            predicates.add(cb.equal(root.get("professorLab").get("lab").get("id"), labId));
+            predicates.add(cb.equal(root.get("lab").get("id"), labId));
         }
         if (batchId != null) {
             predicates.add(cb.equal(root.get("batch").get("id"), batchId));

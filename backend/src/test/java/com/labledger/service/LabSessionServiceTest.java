@@ -7,7 +7,7 @@ import com.labledger.entity.Batch;
 import com.labledger.entity.Lab;
 import com.labledger.entity.LabSession;
 import com.labledger.entity.Professor;
-import com.labledger.entity.ProfessorLab;
+import com.labledger.entity.ProfessorSubject;
 import com.labledger.entity.student;
 import com.labledger.entity.subject;
 import com.labledger.exception.DuplicateResourceException;
@@ -18,8 +18,8 @@ import com.labledger.repository.AttendanceRepository;
 import com.labledger.repository.BatchRepository;
 import com.labledger.repository.LabRespository;
 import com.labledger.repository.LabSessionRepository;
-import com.labledger.repository.ProfessorLabRepository;
 import com.labledger.repository.ProfessorRepository;
+import com.labledger.repository.ProfessorSubjectRepository;
 import com.labledger.repository.StudentRepository;
 import com.labledger.repository.SubjectRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,7 +45,7 @@ class LabSessionServiceTest {
     @Mock private LabSessionRepository labSessionRepository;
     @Mock private ProfessorRepository professorRepository;
     @Mock private LabRespository labRespository;
-    @Mock private ProfessorLabRepository professorLabRepository;
+    @Mock private ProfessorSubjectRepository professorSubjectRepository;
     @Mock private BatchRepository batchRepository;
     @Mock private SubjectRepository subjectRepository;
     @Mock private StudentRepository studentRepository;
@@ -56,7 +56,7 @@ class LabSessionServiceTest {
 
     private Professor professor;
     private Lab lab;
-    private ProfessorLab professorLab;
+    private ProfessorSubject professorSubject;
     private Batch batch;
     private subject subj;
     private LocalDate futureDate;
@@ -72,11 +72,6 @@ class LabSessionServiceTest {
         lab.setId(20L);
         lab.setName("Systems Lab 1");
 
-        professorLab = new ProfessorLab();
-        professorLab.setId(30L);
-        professorLab.setProfessor(professor);
-        professorLab.setLab(lab);
-
         batch = new Batch();
         batch.setId(40L);
         batch.setName("COMP-A1");
@@ -86,12 +81,18 @@ class LabSessionServiceTest {
         subj.setCode("DBMS");
         subj.setName("Database Management Systems");
 
+        professorSubject = new ProfessorSubject();
+        professorSubject.setId(30L);
+        professorSubject.setProfessor(professor);
+        professorSubject.setSubject(subj);
+
         futureDate = LocalDate.now().plusDays(1);
     }
 
     private CreateLabSessionRequestDto validCreateDto() {
         CreateLabSessionRequestDto dto = new CreateLabSessionRequestDto();
         dto.setFaculty_id("FAC-101");
+        dto.setLab_name("Systems Lab 1");
         dto.setBatch_name("COMP-A1");
         dto.setSubject_name("DBMS");
         dto.setSessionDate(futureDate);
@@ -103,9 +104,9 @@ class LabSessionServiceTest {
     private LabSession existingSession(Long id) {
         LabSession session = new LabSession();
         session.setId(id);
-        session.setProfessorLab(professorLab);
+        session.setProfessorSubject(professorSubject);
+        session.setLab(lab);
         session.setBatch(batch);
-        session.setSubject(subj);
         session.setSessionDate(futureDate);
         session.setStartTime(LocalTime.of(10, 0));
         session.setEndTime(LocalTime.of(12, 0));
@@ -113,13 +114,15 @@ class LabSessionServiceTest {
     }
 
     @Test
-    void createSession_success_autoResolvesSingleLab() {
+    void createSession_success() {
         CreateLabSessionRequestDto dto = validCreateDto();
 
         when(professorRepository.findByFacultyId("FAC-101")).thenReturn(professor);
-        when(professorLabRepository.findAllByProfessorIdWithDetails(10L)).thenReturn(List.of(professorLab));
-        when(batchRepository.findByName("COMP-A1")).thenReturn(Optional.of(batch));
         when(subjectRepository.findByCodeIgnoreCase("DBMS")).thenReturn(Optional.of(subj));
+        when(professorSubjectRepository.findByProfessorIdAndSubjectIdWithDetails(10L, 50L))
+                .thenReturn(Optional.of(professorSubject));
+        when(labRespository.findByName("Systems Lab 1")).thenReturn(Optional.of(lab));
+        when(batchRepository.findByName("COMP-A1")).thenReturn(Optional.of(batch));
         when(labSessionRepository.findOverlappingLabSessions(any(), any(), any(), any())).thenReturn(List.of());
         when(labSessionRepository.findOverlappingBatchSessions(any(), any(), any(), any())).thenReturn(List.of());
         when(labSessionRepository.findOverlappingProfessorSessions(any(), any(), any(), any())).thenReturn(List.of());
@@ -150,18 +153,13 @@ class LabSessionServiceTest {
     }
 
     @Test
-    void createSession_throwsInvalidRequest_whenProfessorHasMultipleLabsAndNoLabProvided() {
+    void createSession_throwsInvalidRequest_whenProfessorNotAssignedToSubject() {
         CreateLabSessionRequestDto dto = validCreateDto();
-        Lab lab2 = new Lab();
-        lab2.setId(21L);
-        lab2.setName("Networks Lab");
-        ProfessorLab pl2 = new ProfessorLab();
-        pl2.setId(31L);
-        pl2.setProfessor(professor);
-        pl2.setLab(lab2);
 
         when(professorRepository.findByFacultyId("FAC-101")).thenReturn(professor);
-        when(professorLabRepository.findAllByProfessorIdWithDetails(10L)).thenReturn(List.of(professorLab, pl2));
+        when(subjectRepository.findByCodeIgnoreCase("DBMS")).thenReturn(Optional.of(subj));
+        when(professorSubjectRepository.findByProfessorIdAndSubjectIdWithDetails(10L, 50L))
+                .thenReturn(Optional.empty());
 
         assertThrows(InvalidRequestException.class, () -> labSessionService.createSession(dto));
     }
@@ -171,9 +169,11 @@ class LabSessionServiceTest {
         CreateLabSessionRequestDto dto = validCreateDto();
 
         when(professorRepository.findByFacultyId("FAC-101")).thenReturn(professor);
-        when(professorLabRepository.findAllByProfessorIdWithDetails(10L)).thenReturn(List.of(professorLab));
-        when(batchRepository.findByName("COMP-A1")).thenReturn(Optional.of(batch));
         when(subjectRepository.findByCodeIgnoreCase("DBMS")).thenReturn(Optional.of(subj));
+        when(professorSubjectRepository.findByProfessorIdAndSubjectIdWithDetails(10L, 50L))
+                .thenReturn(Optional.of(professorSubject));
+        when(labRespository.findByName("Systems Lab 1")).thenReturn(Optional.of(lab));
+        when(batchRepository.findByName("COMP-A1")).thenReturn(Optional.of(batch));
         when(labSessionRepository.findOverlappingLabSessions(
                 eq(20L), eq(futureDate), eq(LocalTime.of(10, 0)), eq(LocalTime.of(12, 0))))
                 .thenReturn(List.of(existingSession(99L)));

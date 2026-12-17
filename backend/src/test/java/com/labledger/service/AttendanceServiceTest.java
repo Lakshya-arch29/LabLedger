@@ -13,7 +13,7 @@ import com.labledger.entity.Lab;
 import com.labledger.entity.LabAssistant;
 import com.labledger.entity.LabSession;
 import com.labledger.entity.Professor;
-import com.labledger.entity.ProfessorLab;
+import com.labledger.entity.ProfessorSubject;
 import com.labledger.entity.student;
 import com.labledger.entity.subject;
 import com.labledger.exception.DuplicateResourceException;
@@ -45,13 +45,20 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class AttendanceServiceTest {
 
-    @Mock private AttendanceRepository attendanceRepository;
-    @Mock private LabSessionRepository labSessionRepository;
-    @Mock private StudentRepository studentRepository;
-    @Mock private LabAssistantRepository labAssistantRepository;
-    @Mock private BatchRepository batchRepository;
-    @Mock private SubjectRepository subjectRepository;
-    @Mock private ExperimentService experimentService;
+    @Mock
+    private AttendanceRepository attendanceRepository;
+    @Mock
+    private LabSessionRepository labSessionRepository;
+    @Mock
+    private StudentRepository studentRepository;
+    @Mock
+    private LabAssistantRepository labAssistantRepository;
+    @Mock
+    private BatchRepository batchRepository;
+    @Mock
+    private SubjectRepository subjectRepository;
+    @Mock
+    private ExperimentService experimentService;
 
     @InjectMocks
     private AttendanceService attendanceService;
@@ -86,11 +93,6 @@ class AttendanceServiceTest {
         professor.setFacultyId("FAC-1");
         professor.setName("Dr. Rao");
 
-        ProfessorLab professorLab = new ProfessorLab();
-        professorLab.setId(30L);
-        professorLab.setLab(lab);
-        professorLab.setProfessor(professor);
-
         batch = new Batch();
         batch.setId(40L);
         batch.setName("COMP-A1");
@@ -100,11 +102,16 @@ class AttendanceServiceTest {
         subj.setCode("DBMS");
         subj.setName("Database Management Systems");
 
+        ProfessorSubject professorSubject = new ProfessorSubject();
+        professorSubject.setId(30L);
+        professorSubject.setSubject(subj);
+        professorSubject.setProfessor(professor);
+
         session = new LabSession();
         session.setId(100L);
-        session.setProfessorLab(professorLab);
+        session.setProfessorSubject(professorSubject);
+        session.setLab(lab);
         session.setBatch(batch);
-        session.setSubject(subj);
         session.setSessionDate(LocalDate.of(2026, 12, 15));
         session.setStartTime(LocalTime.of(10, 0));
         session.setEndTime(LocalTime.of(12, 0));
@@ -144,9 +151,7 @@ class AttendanceServiceTest {
                 "LA-101",
                 List.of(
                         new AttendanceEntryRequestDto("1", AttendanceEnum.PRESENT),
-                        new AttendanceEntryRequestDto("2", AttendanceEnum.ABSENT)
-                )
-        );
+                        new AttendanceEntryRequestDto("2", AttendanceEnum.ABSENT)));
 
         when(labSessionRepository.findByIdWithDetails(100L)).thenReturn(Optional.of(session));
         when(attendanceRepository.existsByLabSessionId(100L)).thenReturn(false);
@@ -169,8 +174,7 @@ class AttendanceServiceTest {
     void submitAttendance_throwsInvalidRequest_whenStudentMissingFromRoster() {
         MarkAttendanceRequestDto dto = new MarkAttendanceRequestDto(
                 "LA-101",
-                List.of(new AttendanceEntryRequestDto("1", AttendanceEnum.PRESENT))
-        );
+                List.of(new AttendanceEntryRequestDto("1", AttendanceEnum.PRESENT)));
 
         when(labSessionRepository.findByIdWithDetails(100L)).thenReturn(Optional.of(session));
         when(attendanceRepository.existsByLabSessionId(100L)).thenReturn(false);
@@ -185,8 +189,7 @@ class AttendanceServiceTest {
     void submitAttendance_throwsInvalidRequest_whenWrongAssistantForLab() {
         MarkAttendanceRequestDto dto = new MarkAttendanceRequestDto(
                 "LA-202",
-                List.of(new AttendanceEntryRequestDto("1", AttendanceEnum.PRESENT))
-        );
+                List.of(new AttendanceEntryRequestDto("1", AttendanceEnum.PRESENT)));
 
         when(labSessionRepository.findByIdWithDetails(100L)).thenReturn(Optional.of(session));
         when(attendanceRepository.existsByLabSessionId(100L)).thenReturn(false);
@@ -199,8 +202,7 @@ class AttendanceServiceTest {
     void submitAttendance_throwsDuplicate_whenAlreadyMarked() {
         MarkAttendanceRequestDto dto = new MarkAttendanceRequestDto(
                 "LA-101",
-                List.of(new AttendanceEntryRequestDto("1", AttendanceEnum.PRESENT))
-        );
+                List.of(new AttendanceEntryRequestDto("1", AttendanceEnum.PRESENT)));
 
         when(labSessionRepository.findByIdWithDetails(100L)).thenReturn(Optional.of(session));
         when(attendanceRepository.existsByLabSessionId(100L)).thenReturn(true);
@@ -226,8 +228,7 @@ class AttendanceServiceTest {
 
         MarkAttendanceRequestDto dto = new MarkAttendanceRequestDto(
                 "LA-101",
-                List.of(new AttendanceEntryRequestDto("1", AttendanceEnum.PRESENT))
-        );
+                List.of(new AttendanceEntryRequestDto("1", AttendanceEnum.PRESENT)));
 
         when(labSessionRepository.findByIdWithDetails(100L)).thenReturn(Optional.of(session));
         when(attendanceRepository.findByLabSessionIdWithDetails(100L)).thenReturn(List.of(a1, a2));
@@ -244,8 +245,7 @@ class AttendanceServiceTest {
     void updateAttendance_throwsNotFound_whenNotSubmittedYet() {
         MarkAttendanceRequestDto dto = new MarkAttendanceRequestDto(
                 "LA-101",
-                List.of(new AttendanceEntryRequestDto("1", AttendanceEnum.PRESENT))
-        );
+                List.of(new AttendanceEntryRequestDto("1", AttendanceEnum.PRESENT)));
 
         when(labSessionRepository.findByIdWithDetails(100L)).thenReturn(Optional.of(session));
         when(attendanceRepository.findByLabSessionIdWithDetails(100L)).thenReturn(List.of());
@@ -262,7 +262,8 @@ class AttendanceServiceTest {
 
         LabSession session2 = new LabSession();
         session2.setId(101L);
-        session2.setSubject(subj);
+        session2.setProfessorSubject(session.getProfessorSubject());
+        session2.setLab(session.getLab());
         Attendance a2 = new Attendance();
         a2.setLabSession(session2);
         a2.setStudent(student1);

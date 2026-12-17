@@ -7,7 +7,7 @@ import com.labledger.entity.Batch;
 import com.labledger.entity.Lab;
 import com.labledger.entity.LabSession;
 import com.labledger.entity.Professor;
-import com.labledger.entity.ProfessorLab;
+import com.labledger.entity.ProfessorSubject;
 import com.labledger.entity.student;
 import com.labledger.entity.subject;
 import com.labledger.exception.DuplicateResourceException;
@@ -18,8 +18,8 @@ import com.labledger.repository.AttendanceRepository;
 import com.labledger.repository.BatchRepository;
 import com.labledger.repository.LabRespository;
 import com.labledger.repository.LabSessionRepository;
-import com.labledger.repository.ProfessorLabRepository;
 import com.labledger.repository.ProfessorRepository;
+import com.labledger.repository.ProfessorSubjectRepository;
 import com.labledger.repository.StudentRepository;
 import com.labledger.repository.SubjectRepository;
 import org.springframework.stereotype.Service;
@@ -35,7 +35,7 @@ public class LabSessionService {
     private final LabSessionRepository labSessionRepository;
     private final ProfessorRepository professorRepository;
     private final LabRespository labRespository;
-    private final ProfessorLabRepository professorLabRepository;
+    private final ProfessorSubjectRepository professorSubjectRepository;
     private final BatchRepository batchRepository;
     private final SubjectRepository subjectRepository;
     private final StudentRepository studentRepository;
@@ -44,7 +44,7 @@ public class LabSessionService {
     public LabSessionService(LabSessionRepository labSessionRepository,
                              ProfessorRepository professorRepository,
                              LabRespository labRespository,
-                             ProfessorLabRepository professorLabRepository,
+                             ProfessorSubjectRepository professorSubjectRepository,
                              BatchRepository batchRepository,
                              SubjectRepository subjectRepository,
                              StudentRepository studentRepository,
@@ -52,7 +52,7 @@ public class LabSessionService {
         this.labSessionRepository = labSessionRepository;
         this.professorRepository = professorRepository;
         this.labRespository = labRespository;
-        this.professorLabRepository = professorLabRepository;
+        this.professorSubjectRepository = professorSubjectRepository;
         this.batchRepository = batchRepository;
         this.subjectRepository = subjectRepository;
         this.studentRepository = studentRepository;
@@ -151,15 +151,15 @@ public class LabSessionService {
                                      Long excludeSessionId) {
         validateTimeRange(startTime, endTime);
 
-        ProfessorLab professorLab = resolveProfessorLab(facultyId, labId, labName);
+        ProfessorSubject professorSubject = resolveProfessorSubject(facultyId, subjectName);
+        Lab lab = resolveLab(labId, labName);
         Batch batch = resolveBatch(batchName);
-        subject subj = resolveSubject(subjectName);
 
-        checkNoOverlaps(professorLab, batch, sessionDate, startTime, endTime, excludeSessionId);
+        checkNoOverlaps(lab, professorSubject.getProfessor(), batch, sessionDate, startTime, endTime, excludeSessionId);
 
-        target.setProfessorLab(professorLab);
+        target.setProfessorSubject(professorSubject);
+        target.setLab(lab);
         target.setBatch(batch);
-        target.setSubject(subj);
         target.setSessionDate(sessionDate);
         target.setStartTime(startTime);
         target.setEndTime(endTime);
@@ -179,44 +179,31 @@ public class LabSessionService {
         }
     }
 
-    private ProfessorLab resolveProfessorLab(String facultyId, Long labId, String labName) {
+    private ProfessorSubject resolveProfessorSubject(String facultyId, String subjectInput) {
         String normalizedFacultyId = facultyId.trim();
         Professor professor = professorRepository.findByFacultyId(normalizedFacultyId);
         if (professor == null) {
             throw new ResourceNotFoundException("Professor not found with faculty_id: " + normalizedFacultyId);
         }
 
-        if (labId != null) {
-            Lab lab = labRespository.findById(labId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Lab not found with id: " + labId));
-            return professorLabRepository.findByProfessorIdAndLabIdWithDetails(professor.getId(), lab.getId())
-                    .orElseThrow(() -> new InvalidRequestException(
-                            "Professor " + normalizedFacultyId + " is not assigned to lab " + lab.getName()
-                    ));
-        }
+        subject subj = resolveSubject(subjectInput);
+        return professorSubjectRepository.findByProfessorIdAndSubjectIdWithDetails(professor.getId(), subj.getId())
+                .orElseThrow(() -> new InvalidRequestException(
+                        "Professor " + normalizedFacultyId + " is not assigned to subject " + subj.getCode()
+                ));
+    }
 
+    private Lab resolveLab(Long labId, String labName) {
+        if (labId != null) {
+            return labRespository.findById(labId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Lab not found with id: " + labId));
+        }
         if (labName != null && !labName.isBlank()) {
             String normalizedLabName = labName.trim();
-            Lab lab = labRespository.findByName(normalizedLabName)
+            return labRespository.findByName(normalizedLabName)
                     .orElseThrow(() -> new ResourceNotFoundException("Lab not found with name: " + normalizedLabName));
-            return professorLabRepository.findByProfessorIdAndLabIdWithDetails(professor.getId(), lab.getId())
-                    .orElseThrow(() -> new InvalidRequestException(
-                            "Professor " + normalizedFacultyId + " is not assigned to lab " + normalizedLabName
-                    ));
         }
-
-        List<ProfessorLab> assignments = professorLabRepository.findAllByProfessorIdWithDetails(professor.getId());
-        if (assignments.isEmpty()) {
-            throw new ResourceNotFoundException(
-                    "Professor " + normalizedFacultyId + " is not assigned to any lab"
-            );
-        }
-        if (assignments.size() > 1) {
-            throw new InvalidRequestException(
-                    "Professor " + normalizedFacultyId + " is assigned to multiple labs; please specify lab_name or labId"
-            );
-        }
-        return assignments.get(0);
+        throw new InvalidRequestException("lab_name or labId is required");
     }
 
     private Batch resolveBatch(String batchName) {
@@ -242,15 +229,13 @@ public class LabSessionService {
                 });
     }
 
-    private void checkNoOverlaps(ProfessorLab professorLab,
+    private void checkNoOverlaps(Lab lab,
+                                 Professor professor,
                                  Batch batch,
                                  LocalDate sessionDate,
                                  LocalTime startTime,
                                  LocalTime endTime,
                                  Long excludeSessionId) {
-        Lab lab = professorLab.getLab();
-        Professor professor = professorLab.getProfessor();
-
         List<LabSession> labOverlaps = (excludeSessionId == null)
                 ? labSessionRepository.findOverlappingLabSessions(lab.getId(), sessionDate, startTime, endTime)
                 : labSessionRepository.findOverlappingLabSessionsExcludingId(lab.getId(), sessionDate, startTime, endTime, excludeSessionId);
@@ -286,15 +271,15 @@ public class LabSessionService {
     }
 
     private CreateLabSessionResponseDto entityToResponse(LabSession session, String message) {
-        ProfessorLab professorLab = session.getProfessorLab();
-        Professor professor = professorLab.getProfessor();
-        Lab lab = professorLab.getLab();
+        ProfessorSubject professorSubject = session.getProfessorSubject();
+        Professor professor = professorSubject.getProfessor();
+        subject subj = professorSubject.getSubject();
+        Lab lab = session.getLab();
         Batch batch = session.getBatch();
-        subject subj = session.getSubject();
 
         return CreateLabSessionResponseDto.builder()
                 .id(session.getId())
-                .professorLabId(professorLab.getId())
+                .professorSubjectId(professorSubject.getId())
                 .labId(lab.getId())
                 .labName(lab.getName())
                 .facultyId(professor.getFacultyId())

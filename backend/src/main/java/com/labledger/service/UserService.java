@@ -28,10 +28,10 @@ public class UserService {
     public CreateUserResponseDto createNewUser(CreateUserRequestDto dto) {
         if (userRespository.existsByUsername(dto.getUsername())) {
             throw new DuplicateResourceException("User Already exists");
-            // we get object of the  DuplicateResourceException then in genericexceptionhandler
-            // the system looks for method which handles this type of exception
-            // generally by annotation Exceptionhandling(class type) and it calls that method
-            // methods finished here otherwise
+        }
+        String normalizedEmail = dto.getEmail().trim().toLowerCase();
+        if (userRespository.existsByEmail(normalizedEmail)) {
+            throw new DuplicateResourceException("Email Already exists");
         }
 
         users saved = userRespository.save(maptoEntity(dto));
@@ -42,6 +42,8 @@ public class UserService {
     public CreateUserResponseDto EntitytoResponse(users u) {
         CreateUserResponseDto response = new CreateUserResponseDto();
         response.setUsername(u.getUsername());
+        response.setEmail(u.getEmail());
+        response.setDob(u.getDob());
         response.setCreatedAt(u.getCreatedAt());    // filled by @PrePersist during save()
         response.setRole(u.getRole());
        response.setMessage("user Created : " +
@@ -53,6 +55,8 @@ public class UserService {
         users u = new users();
         u.setActive(true);
        u.setUsername(createUserRequestDto.getUsername());
+       u.setEmail(createUserRequestDto.getEmail().trim().toLowerCase());
+       u.setDob(createUserRequestDto.getDob());
        u.setPasswordHash(passwordEncoder.encode(createUserRequestDto.getUsername()));
        u.setRole(createUserRequestDto.getRole());
 

@@ -90,6 +90,8 @@ export default function LabAssistantPage({
               { label: 'Full name', value: displayName },
               { label: 'Staff ID', value: staffId, mono: true },
               { label: 'Username', value: session.user?.username || session.identifier, mono: true },
+              { label: 'Email', value: session.user?.email || '—' },
+              { label: 'Date of birth', value: session.user?.dob || '—', mono: true },
               { label: 'Assigned labs', value: labs.length ? labs.map((l) => l.name).join(', ') : 'None assigned yet' },
             ]}
           />

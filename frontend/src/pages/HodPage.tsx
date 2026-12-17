@@ -120,6 +120,8 @@ export default function HodPage({ session, theme, onToggleTheme, onOpenWorkbench
             badge="Verified admin"
             fields={[
               { label: 'Username', value: session.user?.username || session.identifier, mono: true },
+              { label: 'Email', value: session.user?.email || '—' },
+              { label: 'Date of birth', value: session.user?.dob || '—', mono: true },
               { label: 'Role', value: session.user?.role || 'HOD', mono: true },
               { label: 'Status', value: session.user?.active === false ? 'Inactive' : 'Active' },
               { label: 'Verified at', value: session.verifiedAt, mono: true },

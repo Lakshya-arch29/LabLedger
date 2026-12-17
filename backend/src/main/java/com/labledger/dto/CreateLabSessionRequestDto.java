@@ -20,7 +20,7 @@ public class CreateLabSessionRequestDto {
     @NotBlank(message = "faculty_id is required")
     private String faculty_id;
 
-    // Optional when professor is assigned to only one lab; required if assigned to multiple labs
+    // Provide lab_name or labId when scheduling a lab session
     private String lab_name;
 
     private Long labId;

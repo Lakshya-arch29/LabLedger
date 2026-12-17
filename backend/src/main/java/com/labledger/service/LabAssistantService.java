@@ -28,7 +28,7 @@ public class LabAssistantService {
     public CreateLabAssistantResponseDto createLabAssistant(
             CreateLabAssistantRequestDto dto) {
 
-        users user = userRespository.findByUsername(dto.getLoginId())
+        users user = userRespository.findByUsername(dto.getUsername())
                 .orElseThrow(() ->
                         new IllegalArgumentException("User not found"));
 
@@ -61,7 +61,7 @@ public class LabAssistantService {
                 new CreateLabAssistantResponseDto();
         createLabAssistantResponseDto.setName(labAssistant.getName());
         createLabAssistantResponseDto.setStaffId(labAssistant.getStaffId());
-        createLabAssistantResponseDto.setLoginId(u.getUsername());
+        createLabAssistantResponseDto.setUsername(u.getUsername());
         createLabAssistantResponseDto.setMessage("Lab assistant created successfully");
         return createLabAssistantResponseDto;
     }
@@ -77,7 +77,7 @@ public class LabAssistantService {
         CreateLabAssistantResponseDto dto = new CreateLabAssistantResponseDto();
         dto.setName(labAssistant.getName());
         dto.setStaffId(labAssistant.getStaffId());
-        dto.setLoginId(labAssistant.getUser().getUsername());
+        dto.setUsername(labAssistant.getUser().getUsername());
         dto.setMessage("Lab assistant fetched");
         return dto;
     }

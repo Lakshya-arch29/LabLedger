@@ -33,6 +33,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -93,6 +94,8 @@ class AuthControllerTest {
         users u = new users();
         u.setId(id);
         u.setUsername(username);
+        u.setEmail(username + "@labledger.local");
+        u.setDob(LocalDate.of(2004, 5, 10));
         u.setPasswordHash(passwordEncoder.encode(rawPassword));
         u.setRole(role);
         u.setActive(true);
@@ -135,6 +138,7 @@ class AuthControllerTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("student1"))
+                .andExpect(jsonPath("$.email").value("student1@labledger.local"))
                 .andExpect(jsonPath("$.role").value("STUDENT"))
                 .andExpect(jsonPath("$.rollNo").value("1"))
                 .andExpect(jsonPath("$.batchName").value("COMP-A1"));

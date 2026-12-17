@@ -65,7 +65,7 @@ class LabSessionControllerTest {
     private CreateLabSessionResponseDto sampleResponse() {
         return CreateLabSessionResponseDto.builder()
                 .id(1L)
-                .professorLabId(10L)
+                .professorSubjectId(10L)
                 .labId(20L)
                 .labName("Systems Lab 1")
                 .facultyId("FAC-101")

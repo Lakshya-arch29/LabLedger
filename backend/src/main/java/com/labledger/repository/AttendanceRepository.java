@@ -23,7 +23,8 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
     @Query("""
             SELECT a FROM Attendance a
             JOIN FETCH a.labSession ls
-            JOIN FETCH ls.subject subj
+            JOIN FETCH ls.professorSubject ps
+            JOIN FETCH ps.subject subj
             WHERE a.student.id = :studentId
             ORDER BY subj.code ASC, ls.sessionDate ASC, ls.startTime ASC
             """)
@@ -32,7 +33,8 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
     @Query("""
             SELECT a FROM Attendance a
             JOIN FETCH a.labSession ls
-            JOIN FETCH ls.subject subj
+            JOIN FETCH ls.professorSubject ps
+            JOIN FETCH ps.subject subj
             WHERE a.student.id = :studentId AND subj.id = :subjectId
             ORDER BY ls.sessionDate ASC, ls.startTime ASC
             """)
@@ -51,7 +53,8 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
             SELECT a FROM Attendance a
             JOIN FETCH a.student s
             JOIN FETCH a.labSession ls
-            WHERE ls.batch.id = :batchId AND ls.subject.id = :subjectId
+            JOIN FETCH ls.professorSubject ps
+            WHERE ls.batch.id = :batchId AND ps.subject.id = :subjectId
             """)
     List<Attendance> findByBatchIdAndSubjectIdWithDetails(@Param("batchId") Long batchId,
                                                           @Param("subjectId") Long subjectId);

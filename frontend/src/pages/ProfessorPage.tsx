@@ -86,6 +86,8 @@ export default function ProfessorPage({ session, theme, onToggleTheme, onOpenWor
               { label: 'Full name', value: displayName },
               { label: 'Faculty ID', value: facultyId, mono: true },
               { label: 'Username', value: session.user?.username || session.identifier, mono: true },
+              { label: 'Email', value: session.user?.email || '—' },
+              { label: 'Date of birth', value: session.user?.dob || '—', mono: true },
               { label: 'Role', value: session.user?.role || 'PROFESSOR', mono: true },
             ]}
           />

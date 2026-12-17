@@ -112,6 +112,8 @@ export interface LoginResponse {
 export interface AuthMeResponse {
   id: number
   username: string
+  email?: string
+  dob?: string | null
   role: RoleEnum
   active: boolean
   name?: string | null
@@ -129,6 +131,8 @@ export interface ChangePasswordRequest {
 export interface UserItem {
   id: number
   username: string
+  email?: string
+  dob?: string | null
   role: RoleEnum
   active: boolean
   createdAt: string
@@ -136,27 +140,29 @@ export interface UserItem {
 
 export interface CreateUserResponse {
   username: string
+  email?: string
+  dob?: string | null
   role: RoleEnum
   createdAt: string
   message?: string
 }
 
 export interface StudentItem {
-  loginId?: string
+  username?: string
   rollNo: string
   name: string
   batchName: string
 }
 
 export interface ProfessorItem {
-  loginId: string
+  username: string
   facultyId: string
   name: string
   message?: string
 }
 
 export interface LabAssistantItem {
-  loginId: string
+  username: string
   staffId: string
   name: string
   message?: string
@@ -179,15 +185,19 @@ export interface LabItem {
   staff_id: string
 }
 
-export interface ProfessorLabItem {
+export interface ProfessorSubjectItem {
+  id: number
   professorId: number
   professorName: string
   facultyId: string
+  subjectId: number
+  subjectCode: string
+  subjectName: string
 }
 
 export interface LabSessionItem {
   id: number
-  professorLabId: number
+  professorSubjectId: number
   labId: number
   labName: string
   facultyId: string
@@ -328,20 +338,20 @@ export const api = {
 
   // Users & profiles
   getUsers: () => request<UserItem[]>('/api/users'),
-  createUser: (body: { username: string; role: RoleEnum }) =>
+  createUser: (body: { username: string; email: string; dob?: string; role: RoleEnum }) =>
     request<CreateUserResponse>('/api/users', { method: 'POST', body: JSON.stringify(body) }),
 
   getStudents: () => request<StudentItem[]>('/api/students'),
   getStudent: (rollNo: string) => request<StudentItem>(`/api/students/${encodeURIComponent(rollNo)}`),
-  createStudent: (body: { loginId: string; name: string }) =>
+  createStudent: (body: { username: string; name: string }) =>
     request<StudentItem>('/api/students', { method: 'POST', body: JSON.stringify(body) }),
 
   getProfessors: () => request<ProfessorItem[]>('/api/professor'),
-  createProfessor: (body: { loginId: string; facultyId: string; name: string }) =>
+  createProfessor: (body: { username: string; facultyId: string; name: string }) =>
     request<ProfessorItem>('/api/professor', { method: 'POST', body: JSON.stringify(body) }),
 
   getLabAssistants: () => request<LabAssistantItem[]>('/api/lab-assistants'),
-  createLabAssistant: (body: { loginId: string; staffId: string; name: string }) =>
+  createLabAssistant: (body: { username: string; staffId: string; name: string }) =>
     request<LabAssistantItem>('/api/lab-assistants', { method: 'POST', body: JSON.stringify(body) }),
 
   // Batches & subjects
@@ -357,16 +367,18 @@ export const api = {
     request<LabItem>(`/api/labs/${encodeURIComponent(labName)}/assistant/${encodeURIComponent(staffId)}`, {
       method: 'PUT',
     }),
-  getLabProfessors: (labName: string) =>
-    request<ProfessorLabItem[]>(`/api/labs/${encodeURIComponent(labName)}/professors`),
-  assignProfessorToLab: (labName: string, facultyId: string) =>
-    request<ProfessorLabItem>(`/api/labs/${encodeURIComponent(labName)}/${encodeURIComponent(facultyId)}`, {
-      method: 'POST',
-    }),
-  removeProfessorFromLab: (labName: string, facultyId: string) =>
-    request<void>(`/api/labs/${encodeURIComponent(labName)}/professors/${encodeURIComponent(facultyId)}`, {
-      method: 'DELETE',
-    }),
+  getSubjectProfessors: (subjectName: string) =>
+    request<ProfessorSubjectItem[]>(`/api/subject/${encodeURIComponent(subjectName)}/professors`),
+  assignProfessorToSubject: (subjectName: string, facultyId: string) =>
+    request<ProfessorSubjectItem>(
+      `/api/subject/${encodeURIComponent(subjectName)}/professors/${encodeURIComponent(facultyId)}`,
+      { method: 'POST' },
+    ),
+  removeProfessorFromSubject: (subjectName: string, facultyId: string) =>
+    request<void>(
+      `/api/subject/${encodeURIComponent(subjectName)}/professors/${encodeURIComponent(facultyId)}`,
+      { method: 'DELETE' },
+    ),
 
   // Lab sessions
   getSessions: (filters?: { labId?: string; batchId?: string; date?: string }) => {

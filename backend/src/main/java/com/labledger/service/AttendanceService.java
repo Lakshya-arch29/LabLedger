@@ -76,10 +76,10 @@ public class AttendanceService {
                 .map(s -> new RosterStudentDto(s.getRollNo(), s.getName()))
                 .toList();
 
-        subject subj = session.getSubject();
+        subject subj = session.getProfessorSubject().getSubject();
         return SessionRosterResponseDto.builder()
                 .sessionId(session.getId())
-                .labName(session.getProfessorLab().getLab().getName())
+                .labName(session.getLab().getName())
                 .batchName(session.getBatch().getName())
                 .subjectCode(subj.getCode())
                 .subjectName(subj.getName())
@@ -216,7 +216,7 @@ public class AttendanceService {
 
         Map<Long, List<Attendance>> bySubjectId = new LinkedHashMap<>();
         for (Attendance a : records) {
-            Long subjId = a.getLabSession().getSubject().getId();
+            Long subjId = a.getLabSession().getProfessorSubject().getSubject().getId();
             bySubjectId.computeIfAbsent(subjId, k -> new ArrayList<>()).add(a);
         }
 
@@ -225,7 +225,7 @@ public class AttendanceService {
         int presentAll = 0;
 
         for (List<Attendance> subjectRecords : bySubjectId.values()) {
-            subject subj = subjectRecords.get(0).getLabSession().getSubject();
+            subject subj = subjectRecords.get(0).getLabSession().getProfessorSubject().getSubject();
             int total = subjectRecords.size();
             int present = (int) subjectRecords.stream()
                     .filter(a -> a.getStatus() == AttendanceEnum.PRESENT)
@@ -316,7 +316,7 @@ public class AttendanceService {
             throw new ResourceNotFoundException("Lab assistant not found with staffId: " + normalizedStaffId);
         }
 
-        Lab lab = session.getProfessorLab().getLab();
+        Lab lab = session.getLab();
         if (!lab.getAssistant().getId().equals(assistant.getId())) {
             throw new InvalidRequestException(
                     "Lab assistant " + normalizedStaffId + " is not assigned to lab " + lab.getName()
@@ -363,7 +363,7 @@ public class AttendanceService {
         return SessionAttendanceResponseDto.builder()
                 .sessionId(session.getId())
                 .batchName(session.getBatch().getName())
-                .subjectCode(session.getSubject().getCode())
+                .subjectCode(session.getProfessorSubject().getSubject().getCode())
                 .sessionDate(session.getSessionDate())
                 .totalStudents(recordDtos.size())
                 .presentCount(presentCount)

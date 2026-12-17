@@ -35,8 +35,8 @@ public class StudentService {
 
     @Transactional
     public CreateStudentResponseDto createStudent(CreateStudentRequestDto dto) {
-        users user = userRespository.findByUsername(dto.getLoginId())
-                .orElseThrow(() -> new IllegalArgumentException("No account with that login id"));
+        users user = userRespository.findByUsername(dto.getUsername())
+                .orElseThrow(() -> new IllegalArgumentException("No account with that username"));
 
         if (user.getRole() != RoleEnum.STUDENT) {
             throw new IllegalArgumentException("That account is not a student account");
@@ -65,7 +65,7 @@ public class StudentService {
         dtoResponse.setName(s.getName());
         dtoResponse.setRollNo(s.getRollNo());
         dtoResponse.setBatchName(s.getBatch().getName());
-        dtoResponse.setLoginId(s.getUser().getUsername());
+        dtoResponse.setUsername(s.getUser().getUsername());
         return dtoResponse;
     }
     @Transactional(readOnly = true)

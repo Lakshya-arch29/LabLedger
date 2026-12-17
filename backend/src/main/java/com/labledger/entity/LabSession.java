@@ -1,14 +1,18 @@
 package com.labledger.entity;
+
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import jakarta.persistence.*;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
 
 @Entity
 @Table(name = "lab_session")
-@Getter @Setter @NoArgsConstructor
+@Getter
+@Setter
+@NoArgsConstructor
 public class LabSession {
 
     @Id
@@ -16,16 +20,16 @@ public class LabSession {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "professor_lab_id", nullable = false)
-    private ProfessorLab professorLab;
+    @JoinColumn(name = "professor_subject_id", nullable = false)
+    private ProfessorSubject professorSubject;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "lab_id", nullable = false)
+    private Lab lab;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "batch_id", nullable = false)
     private Batch batch;
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "subject_id", nullable = false)
-    private subject subject;
 
     @Column(name = "session_date", nullable = false)
     private LocalDate sessionDate;

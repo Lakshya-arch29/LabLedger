@@ -215,9 +215,9 @@ export default function SessionsExperimentsTab({ session, onSuccess, onError }: 
               />
             )}
           </Field>
-          <Field label="Lab (optional if 1 lab)">
-            <select className={inputCls} value={labName} onChange={(e) => setLabName(e.target.value)}>
-              <option value="">Auto-detect or select lab</option>
+          <Field label="Lab">
+            <select className={inputCls} value={labName} onChange={(e) => setLabName(e.target.value)} required>
+              <option value="">Select lab</option>
               {labs.map((l) => (
                 <option key={l.name} value={l.name}>
                   {l.name}

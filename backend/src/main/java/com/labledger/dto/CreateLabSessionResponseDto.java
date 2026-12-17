@@ -17,7 +17,7 @@ import java.time.LocalTime;
 public class CreateLabSessionResponseDto {
 
     private Long id;
-    private Long professorLabId;
+    private Long professorSubjectId;
     private Long labId;
     private String labName;
     private String facultyId;

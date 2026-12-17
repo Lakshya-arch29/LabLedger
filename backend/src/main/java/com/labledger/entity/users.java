@@ -7,6 +7,7 @@ import lombok.Setter;
 
 import javax.management.relation.Role;
 import java.time.Instant;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "users")
@@ -20,6 +21,12 @@ public class users {
 
     @Column(name = "username", nullable = false, unique = true)
     private String username;
+
+    @Column(name = "email", nullable = false, unique = true, length = 150)
+    private String email;
+
+    @Column(name = "dob")
+    private LocalDate dob;
 
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
@@ -53,6 +60,22 @@ public class users {
 
     public void setUsername(String username) {
         this.username = username;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public LocalDate getDob() {
+        return dob;
+    }
+
+    public void setDob(LocalDate dob) {
+        this.dob = dob;
     }
 
     public String getPasswordHash() {

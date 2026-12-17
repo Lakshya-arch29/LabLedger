@@ -14,22 +14,24 @@ public interface LabSessionRepository extends JpaRepository<LabSession, Long>, L
 
     @Query("""
             SELECT ls FROM LabSession ls
-            JOIN FETCH ls.professorLab pl
-            JOIN FETCH pl.professor
-            JOIN FETCH pl.lab
+            JOIN FETCH ls.professorSubject ps
+            JOIN FETCH ps.professor
+            JOIN FETCH ps.subject
+            JOIN FETCH ls.lab l
+            JOIN FETCH l.assistant
             JOIN FETCH ls.batch
-            JOIN FETCH ls.subject
             WHERE ls.id = :id
             """)
     Optional<LabSession> findByIdWithDetails(@Param("id") Long id);
 
     @Query("""
             SELECT ls FROM LabSession ls
-            JOIN FETCH ls.professorLab pl
-            JOIN FETCH pl.professor
-            JOIN FETCH pl.lab
+            JOIN FETCH ls.professorSubject ps
+            JOIN FETCH ps.professor
+            JOIN FETCH ps.subject
+            JOIN FETCH ls.lab l
+            JOIN FETCH l.assistant
             JOIN FETCH ls.batch b
-            JOIN FETCH ls.subject
             WHERE b.id = :batchId
             ORDER BY ls.sessionDate ASC, ls.startTime ASC, ls.id ASC
             """)
@@ -37,8 +39,7 @@ public interface LabSessionRepository extends JpaRepository<LabSession, Long>, L
 
     @Query("""
             SELECT ls FROM LabSession ls
-            JOIN FETCH ls.professorLab pl
-            JOIN FETCH pl.lab l
+            JOIN FETCH ls.lab l
             WHERE l.id = :labId
               AND ls.sessionDate = :sessionDate
               AND ls.startTime < :endTime
@@ -51,8 +52,7 @@ public interface LabSessionRepository extends JpaRepository<LabSession, Long>, L
 
     @Query("""
             SELECT ls FROM LabSession ls
-            JOIN FETCH ls.professorLab pl
-            JOIN FETCH pl.lab l
+            JOIN FETCH ls.lab l
             WHERE l.id = :labId
               AND ls.sessionDate = :sessionDate
               AND ls.startTime < :endTime
@@ -95,9 +95,8 @@ public interface LabSessionRepository extends JpaRepository<LabSession, Long>, L
 
     @Query("""
             SELECT ls FROM LabSession ls
-            JOIN FETCH ls.professorLab pl
-            JOIN FETCH pl.professor p
-            JOIN FETCH pl.lab
+            JOIN FETCH ls.professorSubject ps
+            JOIN FETCH ps.professor p
             WHERE p.id = :professorId
               AND ls.sessionDate = :sessionDate
               AND ls.startTime < :endTime
@@ -110,9 +109,8 @@ public interface LabSessionRepository extends JpaRepository<LabSession, Long>, L
 
     @Query("""
             SELECT ls FROM LabSession ls
-            JOIN FETCH ls.professorLab pl
-            JOIN FETCH pl.professor p
-            JOIN FETCH pl.lab
+            JOIN FETCH ls.professorSubject ps
+            JOIN FETCH ps.professor p
             WHERE p.id = :professorId
               AND ls.sessionDate = :sessionDate
               AND ls.startTime < :endTime

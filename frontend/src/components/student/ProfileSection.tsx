@@ -18,7 +18,7 @@ export default function ProfileSection({ profile, session }: { profile: StudentP
         { label: 'Division', value: `Division ${profile.division}`, note: `Batch ${profile.batch}` },
         { label: 'Phone', value: profile.phone, mono: true },
         { label: 'Email', value: profile.email },
-        { label: 'Login ID', value: session.identifier, mono: true, note: 'Used for verification' },
+        { label: 'Username', value: session.identifier, mono: true, note: 'Used for verification' },
       ]}
     />
   )

@@ -26,7 +26,7 @@ ProfessorService(ProfessorRepository professorRepository,
     public CreateProfessorResponseDto createProfessor(
             CreateProfessorRequestDto dto) {
 
-        users user = userRespository.findByUsername(dto.getLoginId())
+        users user = userRespository.findByUsername(dto.getUsername())
                 .orElseThrow(() ->
                         new IllegalArgumentException("User not found"));
 

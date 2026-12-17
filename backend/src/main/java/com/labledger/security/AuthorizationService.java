@@ -143,7 +143,7 @@ public class AuthorizationService {
         if (sessionOpt.isEmpty()) {
             return true; // Let service return 404 when sessionId does not exist
         }
-        Lab lab = sessionOpt.get().getProfessorLab().getLab();
+        Lab lab = sessionOpt.get().getLab();
         return isLabOwnedByAssistant(lab, assistantId);
     }
 
@@ -160,7 +160,7 @@ public class AuthorizationService {
         if (sessionOpt.isEmpty()) {
             return true; // Let service return 404 when sessionId does not exist
         }
-        Professor sessionProfessor = sessionOpt.get().getProfessorLab().getProfessor();
+        Professor sessionProfessor = sessionOpt.get().getProfessorSubject().getProfessor();
         return sessionProfessor != null && professorId.equals(sessionProfessor.getId());
     }
 

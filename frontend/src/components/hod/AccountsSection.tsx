@@ -199,7 +199,7 @@ export default function AccountsSection({ accounts, onCreate }: { accounts: Acco
         </div>
 
         <div className="px-6 py-5 border-t border-rule bg-canvas/40 grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-4">
-          <Field label="Login ID" hint="Suggested automatically. You can edit it.">
+          <Field label="Username" hint="Suggested automatically. You can edit it.">
             <input className={`${input} font-mono`} value={shownId} onChange={(e) => { setId(e.target.value); setIdTouched(true) }} />
           </Field>
           <Field label="Temporary password" hint="Share this with the user; they sign in with the ID and this password.">
@@ -291,7 +291,7 @@ function CredentialSlip({ account, onClose }: { account: Account; onClose: () =>
         </div>
         <dl className="px-6 py-5 space-y-4">
           <div>
-            <dt className="font-mono text-[10px] tracking-[0.12em] uppercase text-ink-faint">Login ID</dt>
+            <dt className="font-mono text-[10px] tracking-[0.12em] uppercase text-ink-faint">Username</dt>
             <dd className="mt-1 font-mono text-[20px] text-ink">{account.id}</dd>
           </div>
           <div>

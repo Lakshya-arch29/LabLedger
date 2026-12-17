@@ -55,12 +55,12 @@ public class UserController {
 
         return ResponseEntity.ok(status.get());
     }
-    @PatchMapping("/{loginId}/{oldPassword}/{newPassword}")
-    @PreAuthorize("hasRole('HOD') or #loginId == authentication.name")
-    String changeDefaultPassword(@PathVariable String loginId,
+    @PatchMapping("/{username}/{oldPassword}/{newPassword}")
+    @PreAuthorize("hasRole('HOD') or #username == authentication.name")
+    String changeDefaultPassword(@PathVariable String username,
                                  @PathVariable String oldPassword,
                                  @PathVariable String newPassword) {
-        return userService.changeDefaultPassword(loginId, oldPassword, newPassword);
+        return userService.changeDefaultPassword(username, oldPassword, newPassword);
     }
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('HOD')")
@@ -74,10 +74,10 @@ public class UserController {
 
         return ResponseEntity.ok(createUserResponseDto.get());
     }
-    @PatchMapping("/{loginId}/{password}")
+    @PatchMapping("/{username}/{password}")
     @PreAuthorize("hasRole('HOD')")
-    public String InactiveAUser(@PathVariable String loginId,@PathVariable String password) {
-        return userService.disableAuser(loginId,password);
+    public String InactiveAUser(@PathVariable String username,@PathVariable String password) {
+        return userService.disableAuser(username,password);
     }
 
 }

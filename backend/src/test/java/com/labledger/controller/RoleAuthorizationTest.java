@@ -22,14 +22,14 @@ import com.labledger.entity.Lab;
 import com.labledger.entity.LabAssistant;
 import com.labledger.entity.LabSession;
 import com.labledger.entity.Professor;
-import com.labledger.entity.ProfessorLab;
+import com.labledger.entity.ProfessorSubject;
 import com.labledger.entity.RoleEnum;
 import com.labledger.entity.student;
+import com.labledger.entity.subject;
 import com.labledger.entity.users;
 import com.labledger.repository.LabAssistantRepository;
 import com.labledger.repository.LabRespository;
 import com.labledger.repository.LabSessionRepository;
-import com.labledger.repository.ProfessorLabRepository;
 import com.labledger.repository.ProfessorRepository;
 import com.labledger.repository.StudentRepository;
 import com.labledger.repository.UserRespository;
@@ -113,7 +113,6 @@ class RoleAuthorizationTest {
     @MockBean private LabRespository labRespository;
     @MockBean private LabSessionRepository labSessionRepository;
     @MockBean private ProfessorRepository professorRepository;
-    @MockBean private ProfessorLabRepository professorLabRepository;
 
     @MockBean private UserService userService;
     @MockBean private StudentService studentService;
@@ -163,14 +162,20 @@ class RoleAuthorizationTest {
     }
 
     private LabSession session(Long id, Lab lab, Professor professor) {
-        ProfessorLab pl = new ProfessorLab();
-        pl.setId(id + 1000);
-        pl.setLab(lab);
-        pl.setProfessor(professor);
+        subject subj = new subject();
+        subj.setId(50L);
+        subj.setCode("DBMS");
+        subj.setName("Database Management Systems");
+
+        ProfessorSubject ps = new ProfessorSubject();
+        ps.setId(id + 1000);
+        ps.setProfessor(professor);
+        ps.setSubject(subj);
 
         LabSession s = new LabSession();
         s.setId(id);
-        s.setProfessorLab(pl);
+        s.setProfessorSubject(ps);
+        s.setLab(lab);
         return s;
     }
 
@@ -259,8 +264,10 @@ class RoleAuthorizationTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].name").value("Physics Lab"));
 
-        // GET /api/labs/{name}/professors for unassigned lab -> 403
-        mockMvc.perform(get("/api/labs/Chemistry Lab/professors").header("Authorization", "Bearer " + token))
+        // GET /api/subject/{subjectName}/professors is allowed for staff; POST is HOD-only
+        mockMvc.perform(get("/api/subject/DBMS/professors").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/subject/DBMS/professors/FAC-1").header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());
 
         // GET /api/sessions returns only assigned lab's session

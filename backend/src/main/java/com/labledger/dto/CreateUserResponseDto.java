@@ -1,16 +1,17 @@
 package com.labledger.dto;
 
 import com.labledger.entity.RoleEnum;
-import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 
-import javax.management.relation.Role;
 import java.time.Instant;
+import java.time.LocalDate;
 
 public class CreateUserResponseDto {
     @NotNull
     private String Username;
 
+    private String email;
+    private LocalDate dob;
     private RoleEnum role;
     private Instant createdAt;
     private String message;
@@ -21,6 +22,22 @@ public class CreateUserResponseDto {
 
     public void setUsername(String username) {
         Username = username;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public LocalDate getDob() {
+        return dob;
+    }
+
+    public void setDob(LocalDate dob) {
+        this.dob = dob;
     }
 
     public String getMessage() {

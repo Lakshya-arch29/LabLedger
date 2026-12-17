@@ -4,17 +4,17 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.labledger.entity.Batch;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class CreateStudentResponseDto {
-    private String LoginId;
+    private String username;
     private String rollNo;
-private String name;
-private String batchName;
+    private String name;
+    private String batchName;
 
-    public String getLoginId() {
-        return LoginId;
+    public String getUsername() {
+        return username;
     }
 
-    public void setLoginId(String loginId) {
-        LoginId = loginId;
+    public void setUsername(String username) {
+        this.username = username;
     }
 
     public String getRollNo() {

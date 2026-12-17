@@ -5,19 +5,19 @@ import jakarta.validation.constraints.Pattern;
 
 public class CreateStudentRequestDto {
 
-        private String loginId;
+    private String username;
 
     @NotBlank(message = "Name is required")
     @Pattern(regexp = "^[a-zA-Z ]+$",
             message = "Name must contain only letters")
     private String name;
 
-    public String getLoginId() {
-        return loginId;
+    public String getUsername() {
+        return username;
     }
 
-    public void setLoginId(String loginId) {
-        this.loginId = loginId;
+    public void setUsername(String username) {
+        this.username = username;
     }
 
     public String getName() {
