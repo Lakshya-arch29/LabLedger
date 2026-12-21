@@ -115,19 +115,18 @@ if(activeUsers.isEmpty()) {
         return u.get().getId();
     }
 
+    @Transactional
     public String disableAuser(String username, String password) {
-        boolean exists = userRespository.existsByUsername(username);
-        if(exists) {
-            Optional<users> u = userRespository.findByUsername(username);
-            if(!passwordEncoder.matches(u.get().getPasswordHash(),password)) {
-                return "Password does not match";
-            }
-            else {
-                u.get().setActive(false);
-                return "User is now InActive";
-            }
+        Optional<users> userOpt = userRespository.findByUsername(username);
+        if (userOpt.isEmpty()) {
+            return "User Does not Exists";
         }
-        return "User Does not Exists";
-
+        users user = userOpt.get();
+        if (!passwordEncoder.matches(password, user.getPasswordHash())) {
+            return "Password does not match";
+        }
+        user.setActive(false);
+        userRespository.save(user);
+        return "User is now InActive";
     }
 }

@@ -1,18 +1,18 @@
 package com.labledger.controller;
 
+import com.labledger.dto.ChangePasswordRequestDto;
 import com.labledger.dto.CreateUserRequestDto;
 import com.labledger.dto.CreateUserResponseDto;
-import com.labledger.entity.users;
+import com.labledger.dto.DisableUserRequestDto;
 import com.labledger.repository.UserRespository;
 import com.labledger.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @RestController
@@ -55,12 +55,14 @@ public class UserController {
 
         return ResponseEntity.ok(status.get());
     }
-    @PatchMapping("/{username}/{oldPassword}/{newPassword}")
+    @PatchMapping("/{username}/password")
     @PreAuthorize("hasRole('HOD') or #username == authentication.name")
-    String changeDefaultPassword(@PathVariable String username,
-                                 @PathVariable String oldPassword,
-                                 @PathVariable String newPassword) {
-        return userService.changeDefaultPassword(username, oldPassword, newPassword);
+    public ResponseEntity<Map<String, String>> changeDefaultPassword(
+            @PathVariable String username,
+            @Valid @RequestBody ChangePasswordRequestDto request) {
+        String message = userService.changeDefaultPassword(
+                username, request.getOldPassword(), request.getNewPassword());
+        return ResponseEntity.ok(Map.of("message", message));
     }
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('HOD')")
@@ -74,10 +76,13 @@ public class UserController {
 
         return ResponseEntity.ok(createUserResponseDto.get());
     }
-    @PatchMapping("/{username}/{password}")
+    @PatchMapping("/{username}/deactivate")
     @PreAuthorize("hasRole('HOD')")
-    public String InactiveAUser(@PathVariable String username,@PathVariable String password) {
-        return userService.disableAuser(username,password);
+    public ResponseEntity<Map<String, String>> inactiveAUser(
+            @PathVariable String username,
+            @Valid @RequestBody DisableUserRequestDto request) {
+        String message = userService.disableAuser(username, request.getPassword());
+        return ResponseEntity.ok(Map.of("message", message));
     }
 
 }
