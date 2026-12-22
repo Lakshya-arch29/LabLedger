@@ -23,18 +23,29 @@ public interface ExperimentRepository extends JpaRepository<Experiment, Long> {
     @Query("""
             SELECT e FROM Experiment e
             JOIN FETCH e.subject s
-            WHERE NOT EXISTS (
+            WHERE EXISTS (
+                SELECT 1 FROM LabSession ls
+                WHERE ls.batch.id = :batchId
+                  AND ls.professorSubject.subject.id = s.id
+            )
+              AND NOT EXISTS (
                 SELECT 1 FROM Marks m
                 WHERE m.experiment.id = e.id AND m.student.id = :studentId
             )
             ORDER BY s.code ASC, e.expNo ASC, e.id ASC
             """)
-    List<Experiment> findRemainingByStudentId(@Param("studentId") Long studentId);
+    List<Experiment> findRemainingByStudentId(@Param("studentId") Long studentId,
+                                              @Param("batchId") Long batchId);
 
     @Query("""
             SELECT e FROM Experiment e
             JOIN FETCH e.subject s
             WHERE s.id = :subjectId
+              AND EXISTS (
+                SELECT 1 FROM LabSession ls
+                WHERE ls.batch.id = :batchId
+                  AND ls.professorSubject.subject.id = s.id
+            )
               AND NOT EXISTS (
                 SELECT 1 FROM Marks m
                 WHERE m.experiment.id = e.id AND m.student.id = :studentId
@@ -42,5 +53,6 @@ public interface ExperimentRepository extends JpaRepository<Experiment, Long> {
             ORDER BY e.expNo ASC, e.id ASC
             """)
     List<Experiment> findRemainingByStudentIdAndSubjectId(@Param("studentId") Long studentId,
-                                                          @Param("subjectId") Long subjectId);
+                                                          @Param("subjectId") Long subjectId,
+                                                          @Param("batchId") Long batchId);
 }

@@ -399,11 +399,21 @@ class MarksServiceTest {
 
         when(studentRepository.findByRollNoWithDetails("23101")).thenReturn(Optional.of(student1));
         when(experimentService.resolveSubjectByNameWithCodeFallback("DBMS")).thenReturn(subj);
-        when(experimentRepository.findRemainingByStudentIdAndSubjectId(100L, 1L)).thenReturn(List.of(experiment));
+        when(experimentRepository.findRemainingByStudentIdAndSubjectId(100L, 1L, 2L)).thenReturn(List.of(experiment));
         when(experimentService.entityToResponse(experiment, "Remaining experiment")).thenReturn(expDto);
 
         List<ExperimentResponseDto> result = marksService.getRemainingExperiments("23101", "DBMS");
         assertEquals(1, result.size());
         assertEquals("ER Diagram", result.get(0).getTitle());
+    }
+
+    @Test
+    void getRemainingExperiments_withoutSubjectFilter_scopesToStudentBatchSessions() {
+        when(studentRepository.findByRollNoWithDetails("23101")).thenReturn(Optional.of(student1));
+        when(experimentRepository.findRemainingByStudentId(100L, 2L)).thenReturn(List.of());
+
+        List<ExperimentResponseDto> result = marksService.getRemainingExperiments("23101", null);
+        assertTrue(result.isEmpty());
+        verify(experimentRepository).findRemainingByStudentId(100L, 2L);
     }
 }

@@ -249,13 +249,16 @@ public class MarksService {
     @Transactional(readOnly = true)
     public List<ExperimentResponseDto> getRemainingExperiments(String rollNo, String subjectName) {
         student foundStudent = findStudentByRollNoOrThrow(rollNo);
+        Long batchId = foundStudent.getBatch().getId();
 
         List<Experiment> remaining;
         if (subjectName != null && !subjectName.isBlank()) {
             subject subj = experimentService.resolveSubjectByNameWithCodeFallback(subjectName);
-            remaining = experimentRepository.findRemainingByStudentIdAndSubjectId(foundStudent.getId(), subj.getId());
+            remaining = experimentRepository.findRemainingByStudentIdAndSubjectId(
+                    foundStudent.getId(), subj.getId(), batchId
+            );
         } else {
-            remaining = experimentRepository.findRemainingByStudentId(foundStudent.getId());
+            remaining = experimentRepository.findRemainingByStudentId(foundStudent.getId(), batchId);
         }
 
         return remaining.stream()
