@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { api } from '../lib/api'
+import { api, setPasswordChangeRequired } from '../lib/api'
 
 export default function ChangePasswordCard() {
   const [oldPassword, setOldPassword] = useState('')
@@ -16,6 +16,7 @@ export default function ChangePasswordCard() {
     setBusy(true)
     try {
       const res = await api.changePassword({ oldPassword, newPassword })
+      setPasswordChangeRequired(false)
       setOldPassword('')
       setNewPassword('')
       setSuccess(res.message)

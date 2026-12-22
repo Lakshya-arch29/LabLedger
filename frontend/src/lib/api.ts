@@ -25,11 +25,28 @@ export class ApiError extends Error {
 }
 
 const AUTH_TOKEN_KEY = 'labledger-auth-token'
+const PASSWORD_CHANGE_REQUIRED_KEY = 'labledger-password-change-required'
+export const PASSWORD_CHANGE_EVENT = 'labledger-password-change-required'
 let unauthorizedHandler: (() => void) | null = null
 
 export function getAuthToken(): string | null {
   if (typeof window === 'undefined') return null
   return window.localStorage.getItem(AUTH_TOKEN_KEY)
+}
+
+export function getPasswordChangeRequired(): boolean {
+  if (typeof window === 'undefined') return false
+  return window.localStorage.getItem(PASSWORD_CHANGE_REQUIRED_KEY) === 'true'
+}
+
+export function setPasswordChangeRequired(required: boolean): void {
+  if (typeof window === 'undefined') return
+  if (required) {
+    window.localStorage.setItem(PASSWORD_CHANGE_REQUIRED_KEY, 'true')
+  } else {
+    window.localStorage.removeItem(PASSWORD_CHANGE_REQUIRED_KEY)
+  }
+  window.dispatchEvent(new Event(PASSWORD_CHANGE_EVENT))
 }
 
 export function setAuthToken(token: string | null): void {
@@ -38,6 +55,7 @@ export function setAuthToken(token: string | null): void {
     window.localStorage.setItem(AUTH_TOKEN_KEY, token)
   } else {
     window.localStorage.removeItem(AUTH_TOKEN_KEY)
+    setPasswordChangeRequired(false)
   }
 }
 
@@ -107,6 +125,7 @@ export interface LoginResponse {
   username: string
   role: RoleEnum
   message: string
+  passwordChangeRequired?: boolean
 }
 
 export interface AuthMeResponse {

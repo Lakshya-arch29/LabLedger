@@ -57,6 +57,7 @@ public class AuthService {
         CustomUserDetail userDetails = (CustomUserDetail) authentication.getPrincipal();
         String token = jwtService.generateToken(userDetails);
         String role = userDetails.getRole() != null ? userDetails.getRole().name() : "";
+        boolean passwordChangeRequired = userDetails.getUsername().equals(request.getPassword());
 
         return LoginResponseDto.builder()
                 .accessToken(token)
@@ -64,7 +65,10 @@ public class AuthService {
                 .expiresIn(jwtService.getExpirationMs())
                 .username(userDetails.getUsername())
                 .role(role)
-                .message("Login successful")
+                .message(passwordChangeRequired
+                        ? "Login successful. Please change your temporary password."
+                        : "Login successful")
+                .passwordChangeRequired(passwordChangeRequired)
                 .build();
     }
 

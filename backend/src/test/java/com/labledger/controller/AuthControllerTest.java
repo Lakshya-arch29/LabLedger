@@ -128,6 +128,7 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
                 .andExpect(jsonPath("$.username").value("student1"))
                 .andExpect(jsonPath("$.role").value("STUDENT"))
+                .andExpect(jsonPath("$.passwordChangeRequired").value(true))
                 .andReturn();
 
         JsonNode json = objectMapper.readTree(loginResult.getResponse().getContentAsString());
@@ -201,6 +202,7 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(loginReq)))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.passwordChangeRequired").value(false))
                 .andReturn();
 
         String token = objectMapper.readTree(loginResult.getResponse().getContentAsString())

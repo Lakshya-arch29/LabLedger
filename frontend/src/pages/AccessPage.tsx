@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { roleConfigForBackendRole, type RoleConfig, type VerifiedSession } from '../types/auth'
-import { api, ApiError, setAuthToken } from '../lib/api'
+import { api, ApiError, setAuthToken, setPasswordChangeRequired } from '../lib/api'
 import ThemeToggle, { type ThemeMode } from '../components/ThemeToggle'
 import SentenceSignIn from '../components/SentenceSignIn'
 import Logo from '../components/Logo'
@@ -84,6 +84,7 @@ export default function AccessPage({
       }
 
       setAuthToken(loginRes.accessToken)
+      setPasswordChangeRequired(Boolean(loginRes.passwordChangeRequired))
       const me = await api.me()
 
       onVerified({

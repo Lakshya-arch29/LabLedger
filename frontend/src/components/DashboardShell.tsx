@@ -1,7 +1,8 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { LogoMark, LogoType } from './Logo'
 import ThemeToggle, { type ThemeMode } from './ThemeToggle'
 import { ArrowLeftIcon } from './RoleIcons'
+import { getPasswordChangeRequired, PASSWORD_CHANGE_EVENT } from '../lib/api'
 
 export interface ShellSection<Id extends string> {
   id: Id
@@ -40,6 +41,20 @@ export default function DashboardShell<Id extends string>({
   children,
 }: DashboardShellProps<Id>) {
   const section = sections.find((s) => s.id === active)!
+  const [passwordChangeRequired, setPasswordChangeRequiredState] = useState<boolean>(() =>
+    getPasswordChangeRequired(),
+  )
+  const profileSection = sections.find((s) => s.id === 'profile')
+
+  useEffect(() => {
+    const sync = () => setPasswordChangeRequiredState(getPasswordChangeRequired())
+    window.addEventListener(PASSWORD_CHANGE_EVENT, sync)
+    window.addEventListener('storage', sync)
+    return () => {
+      window.removeEventListener(PASSWORD_CHANGE_EVENT, sync)
+      window.removeEventListener('storage', sync)
+    }
+  }, [])
 
   useEffect(() => {
     window.scrollTo({ top: 0 })
@@ -127,6 +142,26 @@ export default function DashboardShell<Id extends string>({
         </nav>
 
         <main key={section.id} className="reveal min-w-0">
+          {passwordChangeRequired && (
+            <div
+              role="alert"
+              className="mb-6 flex flex-wrap items-center justify-between gap-3 px-4 py-3 border border-warn/45 bg-warn/10 text-ink"
+            >
+              <p className="text-[13px]">
+                <span className="font-mono text-[10.5px] tracking-[0.1em] uppercase text-warn mr-2">Action required</span>
+                You are still using your temporary password (same as your username). Please change it to keep your account secure.
+              </p>
+              {profileSection && active !== profileSection.id && (
+                <button
+                  type="button"
+                  onClick={() => onSelect(profileSection.id)}
+                  className="h-8 px-3 border border-warn/60 bg-paper text-[12px] font-medium text-ink hover:bg-well transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Change password
+                </button>
+              )}
+            </div>
+          )}
           <div className="mb-7">
             <p className="font-mono text-[10.5px] tracking-[0.14em] uppercase text-ink-faint">
               {section.index} — {section.label}
