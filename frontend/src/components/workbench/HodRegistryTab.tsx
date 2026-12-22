@@ -35,6 +35,7 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
 
   const [studentUsername, setStudentUsername] = useState('')
   const [studentName, setStudentName] = useState('')
+  const [studentDivision, setStudentDivision] = useState<'A' | 'B' | 'C' | 'D'>('A')
 
   const [profUsername, setProfUsername] = useState('')
   const [profFacultyId, setProfFacultyId] = useState('')
@@ -128,7 +129,11 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
   async function handleCreateStudent(e: FormEvent) {
     e.preventDefault()
     try {
-      const created = await api.createStudent({ username: studentUsername.trim(), name: studentName.trim() })
+      const created = await api.createStudent({
+        username: studentUsername.trim(),
+        name: studentName.trim(),
+        division: studentDivision,
+      })
       onSuccess(`Created student ${created.name} (Roll ${created.rollNo}, Batch ${created.batchName})`)
       setStudentUsername('')
       setStudentName('')
@@ -137,6 +142,21 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
       onError(err)
     }
   }
+
+  const divisionCounts = (['A', 'B', 'C', 'D'] as const).reduce(
+    (acc, div) => {
+      acc[div] = students.filter((s) => s.batchName?.toUpperCase().startsWith(`COMP-${div}`)).length
+      return acc
+    },
+    { A: 0, B: 0, C: 0, D: 0 } as Record<'A' | 'B' | 'C' | 'D', number>,
+  )
+  const firstOpenDivision = (['A', 'B', 'C', 'D'] as const).find((d) => divisionCounts[d] < 21)
+
+  useEffect(() => {
+    if (divisionCounts[studentDivision] >= 21 && firstOpenDivision) {
+      setStudentDivision(firstOpenDivision)
+    }
+  }, [students, studentDivision, firstOpenDivision])
 
   async function handleCreateProfessor(e: FormEvent) {
     e.preventDefault()
@@ -271,8 +291,11 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
           </form>
         </Panel>
 
-        <Panel title="2. Create Student Profile" subtitle="POST /api/students — Auto-assigns roll number and batch.">
-          <form onSubmit={handleCreateStudent} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+        <Panel
+          title="2. Create Student Profile"
+          subtitle="POST /api/students — Choose division (max 21, auto-assigned to 3 sub-batches of 7)."
+        >
+          <form onSubmit={handleCreateStudent} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
             <Field label="Username">
               <input
                 className={inputCls}
@@ -291,8 +314,26 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
                 required
               />
             </Field>
-            <button type="submit" className={btnPrimaryCls}>
-              Add Student
+            <Field label="Division">
+              <select
+                className={inputCls}
+                value={studentDivision}
+                onChange={(e) => setStudentDivision(e.target.value as 'A' | 'B' | 'C' | 'D')}
+                required
+              >
+                {(['A', 'B', 'C', 'D'] as const).map((div) => {
+                  const count = divisionCounts[div]
+                  const full = count >= 21
+                  return (
+                    <option key={div} value={div} disabled={full}>
+                      Division {div} ({count}/21){full ? ' — Full' : ''}
+                    </option>
+                  )
+                })}
+              </select>
+            </Field>
+            <button type="submit" className={btnPrimaryCls} disabled={!firstOpenDivision}>
+              {firstOpenDivision ? 'Add Student' : 'All Divisions Full'}
             </button>
           </form>
         </Panel>

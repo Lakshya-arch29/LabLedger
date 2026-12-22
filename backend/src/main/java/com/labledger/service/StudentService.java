@@ -13,7 +13,9 @@ import com.labledger.repository.UserRespository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class StudentService {
@@ -45,11 +47,18 @@ public class StudentService {
             throw new IllegalStateException("This account already has a student profile");
         }
 
-        long serial = studentRepository.count() + 1;                     // roll number
-        String batchName = batchAllocator.batchNameFor((int) serial);
+        String division = batchAllocator.normalizeDivision(dto.getDivision());
+        List<String> subBatches = batchAllocator.subBatchNamesForDivision(division);
+        Map<String, Long> countByBatch = new HashMap<>();
+        for (Object[] row : studentRepository.countGroupedByBatchNames(subBatches)) {
+            countByBatch.put((String) row[0], (Long) row[1]);
+        }
+
+        String batchName = batchAllocator.nextAvailableBatchInDivision(division, countByBatch);
         Batch b = batchRepository.findByName(batchName)
                 .orElseThrow(() -> new IllegalStateException("Batch missing: " + batchName));
 
+        long serial = studentRepository.count() + 1;                     // roll number
         student s = new student();
         s.setUser(user);
         s.setRollNo(String.valueOf(serial));

@@ -12,6 +12,11 @@ public class CreateStudentRequestDto {
             message = "Name must contain only letters")
     private String name;
 
+    @NotBlank(message = "Division is required")
+    @Pattern(regexp = "^[AaBbCcDd]$",
+            message = "Division must be A, B, C, or D")
+    private String division;
+
     public String getUsername() {
         return username;
     }
@@ -26,5 +31,13 @@ public class CreateStudentRequestDto {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getDivision() {
+        return division;
+    }
+
+    public void setDivision(String division) {
+        this.division = division;
     }
 }

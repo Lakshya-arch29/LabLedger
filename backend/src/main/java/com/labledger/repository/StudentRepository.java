@@ -30,4 +30,7 @@ public interface StudentRepository extends JpaRepository<student, Long> {
 
     @Query("SELECT s FROM student s JOIN FETCH s.batch WHERE s.rollNo IN :rollNos")
     List<student> findByRollNoInWithDetails(@Param("rollNos") Collection<String> rollNos);
+
+    @Query("SELECT s.batch.name, COUNT(s) FROM student s WHERE s.batch.name IN :batchNames GROUP BY s.batch.name")
+    List<Object[]> countGroupedByBatchNames(@Param("batchNames") Collection<String> batchNames);
 }

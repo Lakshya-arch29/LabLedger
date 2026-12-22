@@ -343,7 +343,7 @@ export const api = {
 
   getStudents: () => request<StudentItem[]>('/api/students'),
   getStudent: (rollNo: string) => request<StudentItem>(`/api/students/${encodeURIComponent(rollNo)}`),
-  createStudent: (body: { username: string; name: string }) =>
+  createStudent: (body: { username: string; name: string; division: string }) =>
     request<StudentItem>('/api/students', { method: 'POST', body: JSON.stringify(body) }),
 
   getProfessors: () => request<ProfessorItem[]>('/api/professor'),
