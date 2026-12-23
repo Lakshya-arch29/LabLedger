@@ -130,7 +130,7 @@ class MarksServiceTest {
 
     @Test
     void enterOrUpdateMark_update_writesAuditWithOldAndNewValue() {
-        EnterMarkRequestDto dto = new EnterMarkRequestDto((short) 19, "LA-101");
+        EnterMarkRequestDto dto = new EnterMarkRequestDto((short) 19, "LA-101", 0L);
 
         Marks existing = new Marks();
         existing.setId(500L);
@@ -160,7 +160,7 @@ class MarksServiceTest {
 
     @Test
     void enterOrUpdateMark_unchanged_skipsAuditRow() {
-        EnterMarkRequestDto dto = new EnterMarkRequestDto((short) 15, "LA-101");
+        EnterMarkRequestDto dto = new EnterMarkRequestDto((short) 15, "LA-101", 0L);
 
         Marks existing = new Marks();
         existing.setId(500L);
@@ -181,6 +181,28 @@ class MarksServiceTest {
         assertEquals("Marks unchanged", response.getMessage());
         verify(marksRepository, never()).save(any());
         verifyNoInteractions(marksAuditLogRepository);
+    }
+
+    @Test
+    void enterOrUpdateMark_throwsOptimisticLock_whenVersionMissingOrStale() {
+        Marks existing = new Marks();
+        existing.setId(500L);
+        existing.setStudent(student1);
+        existing.setExperiment(experiment);
+        existing.setMarksObtained((short) 15);
+        existing.setVersion(2L);
+
+        when(experimentRepository.findByIdWithDetails(10L)).thenReturn(Optional.of(experiment));
+        when(studentRepository.findByRollNoWithDetails("23101")).thenReturn(Optional.of(student1));
+        when(labAssistantRepository.findBystaffId("LA-101")).thenReturn(assistant);
+        when(labSessionRepository.existsForBatchSubjectAndAssistant(2L, 1L, 5L)).thenReturn(true);
+        when(marksRepository.findByStudentIdAndExperimentIdWithDetails(100L, 10L)).thenReturn(Optional.of(existing));
+
+        assertThrows(jakarta.persistence.OptimisticLockException.class,
+                () -> marksService.enterOrUpdateMark(10L, "23101", new EnterMarkRequestDto((short) 18, "LA-101")));
+        assertThrows(jakarta.persistence.OptimisticLockException.class,
+                () -> marksService.enterOrUpdateMark(10L, "23101", new EnterMarkRequestDto((short) 18, "LA-101", 1L)));
+        verify(marksRepository, never()).save(any());
     }
 
     @Test

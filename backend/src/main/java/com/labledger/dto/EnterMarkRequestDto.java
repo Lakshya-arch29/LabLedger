@@ -23,4 +23,12 @@ public class EnterMarkRequestDto {
     @JsonAlias({"staff_id", "enteredByStaffId"})
     @NotBlank(message = "staffId is required")
     private String staffId;
+
+    // Required when updating an existing mark; ignored when creating a new mark
+    private Long version;
+
+    public EnterMarkRequestDto(Short marksObtained, String staffId) {
+        this.marksObtained = marksObtained;
+        this.staffId = staffId;
+    }
 }

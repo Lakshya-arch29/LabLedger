@@ -21,4 +21,12 @@ public class AttendanceEntryRequestDto {
 
     @NotNull(message = "status is required")
     private AttendanceEnum status;
+
+    // Required on PUT updates; ignored on POST initial submission
+    private Long version;
+
+    public AttendanceEntryRequestDto(String rollNo, AttendanceEnum status) {
+        this.rollNo = rollNo;
+        this.status = status;
+    }
 }

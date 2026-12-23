@@ -202,6 +202,7 @@ export interface LabItem {
   assistant_Name?: string
   Assistant_Name?: string
   staff_id: string
+  version?: number
 }
 
 export interface ProfessorSubjectItem {
@@ -229,6 +230,7 @@ export interface LabSessionItem {
   sessionDate: string
   startTime: string
   endTime: string
+  version?: number
   message?: string
 }
 
@@ -240,6 +242,7 @@ export interface ExperimentItem {
   expNo: number
   title: string
   maxMarks: number
+  version?: number
   message?: string
 }
 
@@ -262,6 +265,7 @@ export interface AttendanceRecord {
   status: AttendanceStatus
   markedByStaffId: string
   markedAt: string
+  version?: number
 }
 
 export interface SessionAttendanceResponse {
@@ -325,6 +329,7 @@ export interface MarkItem {
   enteredByStaffId: string | null
   enteredByName: string | null
   enteredAt: string | null
+  version?: number | null
   message?: string
 }
 
@@ -382,10 +387,12 @@ export const api = {
   getLabs: () => request<LabItem[]>('/api/labs'),
   createLab: (body: { name: string }) => request<LabItem>('/api/labs', { method: 'POST', body: JSON.stringify(body) }),
   deleteLab: (name: string) => request<void>(`/api/labs/${encodeURIComponent(name)}`, { method: 'DELETE' }),
-  changeLabAssistant: (labName: string, staffId: string) =>
-    request<LabItem>(`/api/labs/${encodeURIComponent(labName)}/assistant/${encodeURIComponent(staffId)}`, {
+  changeLabAssistant: (labName: string, staffId: string, version?: number) => {
+    const qs = version != null ? `?version=${encodeURIComponent(String(version))}` : ''
+    return request<LabItem>(`/api/labs/${encodeURIComponent(labName)}/assistant/${encodeURIComponent(staffId)}${qs}`, {
       method: 'PUT',
-    }),
+    })
+  },
   getSubjectProfessors: (subjectName: string) =>
     request<ProfessorSubjectItem[]>(`/api/subject/${encodeURIComponent(subjectName)}/professors`),
   assignProfessorToSubject: (subjectName: string, facultyId: string) =>
@@ -428,6 +435,7 @@ export const api = {
       sessionDate: string
       startTime: string
       endTime: string
+      version?: number
     },
   ) => request<LabSessionItem>(`/api/sessions/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
   deleteSession: (id: number) => request<void>(`/api/sessions/${id}`, { method: 'DELETE' }),
@@ -441,7 +449,10 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-  updateAttendance: (sessionId: number, body: { staffId: string; records: { rollNo: string; status: AttendanceStatus }[] }) =>
+  updateAttendance: (
+    sessionId: number,
+    body: { staffId: string; records: { rollNo: string; status: AttendanceStatus; version?: number }[] },
+  ) =>
     request<SessionAttendanceResponse>(`/api/sessions/${sessionId}/attendance`, {
       method: 'PUT',
       body: JSON.stringify(body),
@@ -465,11 +476,15 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-  updateExperiment: (id: number, body: { exp_no: number; title: string; max_marks: number }) =>
+  updateExperiment: (id: number, body: { exp_no: number; title: string; max_marks: number; version?: number }) =>
     request<ExperimentItem>(`/api/experiments/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
 
   // Marks & audit
-  putSingleMark: (experimentId: number, rollNo: string, body: { marksObtained: number; staffId: string }) =>
+  putSingleMark: (
+    experimentId: number,
+    rollNo: string,
+    body: { marksObtained: number; staffId: string; version?: number | null },
+  ) =>
     request<MarkItem>(`/api/experiments/${experimentId}/marks/${encodeURIComponent(rollNo)}`, {
       method: 'PUT',
       body: JSON.stringify(body),

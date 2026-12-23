@@ -15,4 +15,11 @@ public class CreateLabResponseDto {
     private String name;
     private String Assistant_Name;
     private String staff_id;
+    private Long version;
+
+    public CreateLabResponseDto(String name, String Assistant_Name, String staff_id) {
+        this.name = name;
+        this.Assistant_Name = Assistant_Name;
+        this.staff_id = staff_id;
+    }
 }

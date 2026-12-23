@@ -129,7 +129,7 @@ class ExperimentServiceTest {
         existing.setTitle("Old Title");
         existing.setMaxMarks((short) 20);
 
-        UpdateExperimentRequestDto dto = new UpdateExperimentRequestDto((short) 1, "Updated Title", (short) 30);
+        UpdateExperimentRequestDto dto = new UpdateExperimentRequestDto((short) 1, "Updated Title", (short) 30, 0L);
 
         when(experimentRepository.findByIdWithDetails(50L)).thenReturn(Optional.of(existing));
         when(marksRepository.existsByExperimentId(50L)).thenReturn(false);
@@ -151,7 +151,7 @@ class ExperimentServiceTest {
         existing.setTitle("Old Title");
         existing.setMaxMarks((short) 20);
 
-        UpdateExperimentRequestDto dto = new UpdateExperimentRequestDto((short) 1, "Updated Title", (short) 30);
+        UpdateExperimentRequestDto dto = new UpdateExperimentRequestDto((short) 1, "Updated Title", (short) 30, 0L);
 
         when(experimentRepository.findByIdWithDetails(50L)).thenReturn(Optional.of(existing));
         when(marksRepository.existsByExperimentId(50L)).thenReturn(true);

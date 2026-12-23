@@ -40,4 +40,24 @@ public class UpdateLabSessionRequestDto {
 
     @NotNull(message = "End time is required")
     private LocalTime endTime;
+
+    private Long version;
+
+    public UpdateLabSessionRequestDto(String faculty_id,
+                                      String lab_name,
+                                      Long labId,
+                                      String batch_name,
+                                      String subject_name,
+                                      LocalDate sessionDate,
+                                      LocalTime startTime,
+                                      LocalTime endTime) {
+        this.faculty_id = faculty_id;
+        this.lab_name = lab_name;
+        this.labId = labId;
+        this.batch_name = batch_name;
+        this.subject_name = subject_name;
+        this.sessionDate = sessionDate;
+        this.startTime = startTime;
+        this.endTime = endTime;
+    }
 }

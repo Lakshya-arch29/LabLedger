@@ -21,4 +21,5 @@ public class AttendanceRecordDto {
     private AttendanceEnum status;
     private String markedByStaffId;
     private Instant markedAt;
+    private Long version;
 }

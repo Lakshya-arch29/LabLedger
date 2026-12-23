@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   api,
+  ApiError,
   type BatchItem,
   type LabAssistantItem,
   type LabItem,
@@ -232,13 +233,17 @@ export default function HodRegistryTab({ onSuccess, onError }: Props) {
 
   async function handleChangeAssistant() {
     if (!selectedLab || !newAssistantStaffId) return
+    const lab = labs.find((l) => l.name === selectedLab)
     try {
-      await api.changeLabAssistant(selectedLab, newAssistantStaffId)
+      await api.changeLabAssistant(selectedLab, newAssistantStaffId, lab?.version)
       onSuccess(`Changed assistant of ${selectedLab} to ${newAssistantStaffId}`)
       setNewAssistantStaffId('')
       await refreshAll()
     } catch (err) {
       onError(err)
+      if (err instanceof ApiError && err.status === 409) {
+        await refreshAll()
+      }
     }
   }
 

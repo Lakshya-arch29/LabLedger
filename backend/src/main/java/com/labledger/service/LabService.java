@@ -57,6 +57,7 @@ public class LabService {
         dto.setName(lab.getName());
         dto.setAssistant_Name(lab.getAssistant().getName());
         dto.setStaff_id(lab.getAssistant().getStaffId());
+        dto.setVersion(lab.getVersion());
         return dto;
     }
 
@@ -91,9 +92,11 @@ public class LabService {
     }
 
     @Transactional
-    public CreateLabResponseDto changeAssistant(String labName, String staff_id) {
+    public CreateLabResponseDto changeAssistant(String labName, String staff_id, Long version) {
         Lab lab = labRespository.findByName(labName)
                 .orElseThrow(() -> new ResourceNotFoundException("Lab not found"));
+
+        OptimisticLockValidator.assertVersionMatches("Lab " + labName, version, lab.getVersion());
 
         LabAssistant newAssistant = labAssistantRepository.findBystaffId(staff_id);
         if (newAssistant == null) {

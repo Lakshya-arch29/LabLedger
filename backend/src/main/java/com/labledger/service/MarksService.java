@@ -93,6 +93,9 @@ public class MarksService {
         }
 
         Marks existing = existingOpt.get();
+        OptimisticLockValidator.assertVersionMatches(
+                "Mark for roll " + foundStudent.getRollNo(), dto.getVersion(), existing.getVersion()
+        );
         Short oldValue = existing.getMarksObtained();
         Short newValue = dto.getMarksObtained();
 
@@ -359,6 +362,7 @@ public class MarksService {
                 .enteredByStaffId(assistant.getStaffId())
                 .enteredByName(assistant.getName())
                 .enteredAt(marks.getEnteredAt())
+                .version(marks.getVersion())
                 .message(message)
                 .build();
     }
@@ -382,6 +386,7 @@ public class MarksService {
                 .enteredByStaffId(null)
                 .enteredByName(null)
                 .enteredAt(null)
+                .version(null)
                 .message("Not entered yet")
                 .build();
     }

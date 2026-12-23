@@ -34,4 +34,8 @@ public class Experiment {
 
     @Column(name = "max_marks", nullable = false)
     private Short maxMarks;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version = 0L;
 }

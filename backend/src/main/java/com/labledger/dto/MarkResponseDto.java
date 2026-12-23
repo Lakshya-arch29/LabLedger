@@ -31,5 +31,6 @@ public class MarkResponseDto {
     private String enteredByStaffId;
     private String enteredByName;
     private Instant enteredAt;
+    private Long version;
     private String message;
 }

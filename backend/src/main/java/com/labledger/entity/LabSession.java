@@ -39,4 +39,8 @@ public class LabSession {
 
     @Column(name = "end_time", nullable = false)
     private LocalTime endTime;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version = 0L;
 }

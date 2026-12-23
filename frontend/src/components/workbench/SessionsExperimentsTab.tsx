@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   api,
+  ApiError,
   type BatchItem,
   type ExperimentItem,
   type LabItem,
@@ -34,6 +35,7 @@ export default function SessionsExperimentsTab({ session, onSuccess, onError }: 
 
   // Session form (create or edit)
   const [editingSessionId, setEditingSessionId] = useState<number | null>(null)
+  const [editingSessionVersion, setEditingSessionVersion] = useState<number | undefined>(undefined)
   const [facultyId, setFacultyId] = useState(() => session.user?.facultyId ?? '')
   const [labName, setLabName] = useState('')
   const [batchName, setBatchName] = useState('')
@@ -50,6 +52,7 @@ export default function SessionsExperimentsTab({ session, onSuccess, onError }: 
   const [expSubject, setExpSubject] = useState('')
   const [experiments, setExperiments] = useState<ExperimentItem[]>([])
   const [editingExpId, setEditingExpId] = useState<number | null>(null)
+  const [editingExpVersion, setEditingExpVersion] = useState<number | undefined>(undefined)
   const [expNo, setExpNo] = useState('1')
   const [expTitle, setExpTitle] = useState('')
   const [expMaxMarks, setExpMaxMarks] = useState('20')
@@ -100,6 +103,7 @@ export default function SessionsExperimentsTab({ session, onSuccess, onError }: 
 
   function resetSessionForm() {
     setEditingSessionId(null)
+    setEditingSessionVersion(undefined)
     setStartTime('10:00:00')
     setEndTime('12:00:00')
   }
@@ -117,7 +121,7 @@ export default function SessionsExperimentsTab({ session, onSuccess, onError }: 
     }
     try {
       if (editingSessionId) {
-        await api.updateSession(editingSessionId, payload)
+        await api.updateSession(editingSessionId, { ...payload, version: editingSessionVersion })
         onSuccess(`Updated lab session #${editingSessionId}`)
       } else {
         const created = await api.createSession(payload)
@@ -127,11 +131,16 @@ export default function SessionsExperimentsTab({ session, onSuccess, onError }: 
       await fetchFilteredSessions()
     } catch (err) {
       onError(err)
+      if (err instanceof ApiError && err.status === 409) {
+        resetSessionForm()
+        await fetchFilteredSessions()
+      }
     }
   }
 
   function startEditSession(s: LabSessionItem) {
     setEditingSessionId(s.id)
+    setEditingSessionVersion(s.version)
     setFacultyId(s.facultyId)
     setLabName(s.labName)
     setBatchName(s.batchName)
@@ -162,9 +171,10 @@ export default function SessionsExperimentsTab({ session, onSuccess, onError }: 
     }
     try {
       if (editingExpId) {
-        await api.updateExperiment(editingExpId, payload)
+        await api.updateExperiment(editingExpId, { ...payload, version: editingExpVersion })
         onSuccess(`Updated experiment #${editingExpId}`)
         setEditingExpId(null)
+        setEditingExpVersion(undefined)
       } else {
         const created = await api.addExperiment(expSubject.trim(), payload)
         onSuccess(`Added Exp ${created.expNo}: ${created.title}`)
@@ -173,6 +183,11 @@ export default function SessionsExperimentsTab({ session, onSuccess, onError }: 
       setExperiments(await api.getExperiments(expSubject.trim()))
     } catch (err) {
       onError(err)
+      if (err instanceof ApiError && err.status === 409) {
+        setEditingExpId(null)
+        setEditingExpVersion(undefined)
+        setExperiments(await api.getExperiments(expSubject.trim()).catch(() => []))
+      }
     }
   }
 
@@ -426,6 +441,7 @@ export default function SessionsExperimentsTab({ session, onSuccess, onError }: 
                       type="button"
                       onClick={() => {
                         setEditingExpId(null)
+                        setEditingExpVersion(undefined)
                         setExpTitle('')
                       }}
                       className={btnSecondaryCls}
@@ -462,6 +478,7 @@ export default function SessionsExperimentsTab({ session, onSuccess, onError }: 
                           type="button"
                           onClick={() => {
                             setEditingExpId(exp.id)
+                            setEditingExpVersion(exp.version)
                             setExpNo(String(exp.expNo))
                             setExpTitle(exp.title)
                             setExpMaxMarks(String(exp.maxMarks))

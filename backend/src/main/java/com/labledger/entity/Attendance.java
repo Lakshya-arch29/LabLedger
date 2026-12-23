@@ -37,6 +37,10 @@ public class Attendance {
     @Column(name = "marked_at", nullable = false)
     private Instant markedAt;
 
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version = 0L;
+
     @PrePersist
     void onCreate() {
         if (markedAt == null) markedAt = Instant.now();

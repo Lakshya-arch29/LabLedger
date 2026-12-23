@@ -101,6 +101,10 @@ public class LabSessionService {
 
         ensureAttendanceNotMarked(id, "update");
 
+        OptimisticLockValidator.assertVersionMatches(
+                "Lab session #" + id, dto.getVersion(), existing.getVersion()
+        );
+
         applySessionDetails(
                 existing,
                 dto.getFaculty_id(),
@@ -292,6 +296,7 @@ public class LabSessionService {
                 .sessionDate(session.getSessionDate())
                 .startTime(session.getStartTime())
                 .endTime(session.getEndTime())
+                .version(session.getVersion())
                 .message(message)
                 .build();
     }

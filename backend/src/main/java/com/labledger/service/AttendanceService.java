@@ -183,6 +183,9 @@ public class AttendanceService {
                         "No attendance record found in session " + sessionId + " for rollNo: " + rollNo
                 );
             }
+            OptimisticLockValidator.assertVersionMatches(
+                    "Attendance for roll " + rollNo, entry.getVersion(), record.getVersion()
+            );
             record.setStatus(entry.getStatus());
             record.setMarkedBy(assistant);
             record.setMarkedAt(now);
@@ -357,6 +360,7 @@ public class AttendanceService {
                         .status(a.getStatus())
                         .markedByStaffId(a.getMarkedBy().getStaffId())
                         .markedAt(a.getMarkedAt())
+                        .version(a.getVersion())
                         .build())
                 .toList();
 

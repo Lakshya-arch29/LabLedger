@@ -41,6 +41,10 @@ public class users {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version = 0L;
+
     @PrePersist
     void onCreate() {
         createdAt = Instant.now();

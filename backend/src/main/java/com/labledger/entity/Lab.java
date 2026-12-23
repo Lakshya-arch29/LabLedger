@@ -21,4 +21,8 @@ public class Lab {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "assistant_id", nullable = false)
     private LabAssistant assistant;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version = 0L;
 }

@@ -27,4 +27,8 @@ public class LabAssistant {
     @Column(nullable = false)
     private Boolean isassigned = false;
 
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version = 0L;
+
 }

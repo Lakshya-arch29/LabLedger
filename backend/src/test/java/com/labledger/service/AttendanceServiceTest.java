@@ -174,7 +174,7 @@ class AttendanceServiceTest {
     void submitAttendance_throwsInvalidRequest_whenStudentMissingFromRoster() {
         MarkAttendanceRequestDto dto = new MarkAttendanceRequestDto(
                 "LA-101",
-                List.of(new AttendanceEntryRequestDto("1", AttendanceEnum.PRESENT)));
+                List.of(new AttendanceEntryRequestDto("1", AttendanceEnum.PRESENT, 0L)));
 
         when(labSessionRepository.findByIdWithDetails(100L)).thenReturn(Optional.of(session));
         when(attendanceRepository.existsByLabSessionId(100L)).thenReturn(false);
@@ -202,7 +202,7 @@ class AttendanceServiceTest {
     void submitAttendance_throwsDuplicate_whenAlreadyMarked() {
         MarkAttendanceRequestDto dto = new MarkAttendanceRequestDto(
                 "LA-101",
-                List.of(new AttendanceEntryRequestDto("1", AttendanceEnum.PRESENT)));
+                List.of(new AttendanceEntryRequestDto("1", AttendanceEnum.PRESENT, 0L)));
 
         when(labSessionRepository.findByIdWithDetails(100L)).thenReturn(Optional.of(session));
         when(attendanceRepository.existsByLabSessionId(100L)).thenReturn(true);
@@ -228,7 +228,7 @@ class AttendanceServiceTest {
 
         MarkAttendanceRequestDto dto = new MarkAttendanceRequestDto(
                 "LA-101",
-                List.of(new AttendanceEntryRequestDto("1", AttendanceEnum.PRESENT)));
+                List.of(new AttendanceEntryRequestDto("1", AttendanceEnum.PRESENT, 0L)));
 
         when(labSessionRepository.findByIdWithDetails(100L)).thenReturn(Optional.of(session));
         when(attendanceRepository.findByLabSessionIdWithDetails(100L)).thenReturn(List.of(a1, a2));
@@ -245,7 +245,7 @@ class AttendanceServiceTest {
     void updateAttendance_throwsNotFound_whenNotSubmittedYet() {
         MarkAttendanceRequestDto dto = new MarkAttendanceRequestDto(
                 "LA-101",
-                List.of(new AttendanceEntryRequestDto("1", AttendanceEnum.PRESENT)));
+                List.of(new AttendanceEntryRequestDto("1", AttendanceEnum.PRESENT, 0L)));
 
         when(labSessionRepository.findByIdWithDetails(100L)).thenReturn(Optional.of(session));
         when(attendanceRepository.findByLabSessionIdWithDetails(100L)).thenReturn(List.of());

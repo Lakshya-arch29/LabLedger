@@ -57,8 +57,10 @@ public class LabController {
 
     @PutMapping("/{name}/assistant/{staff_id}")
     @PreAuthorize("hasRole('HOD')")
-    ResponseEntity<?> changeAssistant(@PathVariable String name, @PathVariable String staff_id) {
-        CreateLabResponseDto response = labService.changeAssistant(name, staff_id);
+    ResponseEntity<?> changeAssistant(@PathVariable String name,
+                                      @PathVariable String staff_id,
+                                      @RequestParam(value = "version", required = false) Long version) {
+        CreateLabResponseDto response = labService.changeAssistant(name, staff_id, version);
         return ResponseEntity.ok(response);
     }
 }

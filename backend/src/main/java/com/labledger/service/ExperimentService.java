@@ -65,6 +65,10 @@ public class ExperimentService {
         Experiment existing = experimentRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Experiment not found with id: " + id));
 
+        OptimisticLockValidator.assertVersionMatches(
+                "Experiment #" + id, dto.getVersion(), existing.getVersion()
+        );
+
         if (marksRepository.existsByExperimentId(id)) {
             throw new IllegalStateException(
                     "Cannot update experiment " + id + " because marks have already been entered"
@@ -117,6 +121,7 @@ public class ExperimentService {
                 .expNo(experiment.getExpNo())
                 .title(experiment.getTitle())
                 .maxMarks(experiment.getMaxMarks())
+                .version(experiment.getVersion())
                 .message(message)
                 .build();
     }

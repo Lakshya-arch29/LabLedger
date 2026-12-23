@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   api,
+  ApiError,
   type AttendanceStatus,
   type BatchAttendanceSummaryResponse,
   type BatchItem,
@@ -118,9 +119,12 @@ export default function AttendanceTab({ session, onSuccess, onError }: Props) {
 
   async function handleSubmitOrUpdate() {
     if (!roster || !selectedSessionId) return
+    const versionByRollNo = new Map<string, number | undefined>()
+    savedAttendance?.records.forEach((rec) => versionByRollNo.set(rec.rollNo, rec.version))
     const records = roster.students.map((s) => ({
       rollNo: s.rollNo,
       status: statuses[s.rollNo] ?? 'PRESENT',
+      ...(roster.attendanceMarked ? { version: versionByRollNo.get(s.rollNo) } : {}),
     }))
     try {
       const result = roster.attendanceMarked
@@ -133,6 +137,9 @@ export default function AttendanceTab({ session, onSuccess, onError }: Props) {
       )
     } catch (err) {
       onError(err)
+      if (err instanceof ApiError && err.status === 409) {
+        await loadSessionData(Number(selectedSessionId))
+      }
     }
   }
 

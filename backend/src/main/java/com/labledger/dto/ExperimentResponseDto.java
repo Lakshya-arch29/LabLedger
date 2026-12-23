@@ -20,5 +20,6 @@ public class ExperimentResponseDto {
     private Short expNo;
     private String title;
     private Short maxMarks;
+    private Long version;
     private String message;
 }

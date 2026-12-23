@@ -29,4 +29,12 @@ public class UpdateExperimentRequestDto {
     @NotNull(message = "max_marks is required")
     @Positive(message = "max_marks must be greater than 0")
     private Short max_marks;
+
+    private Long version;
+
+    public UpdateExperimentRequestDto(Short exp_no, String title, Short max_marks) {
+        this.exp_no = exp_no;
+        this.title = title;
+        this.max_marks = max_marks;
+    }
 }

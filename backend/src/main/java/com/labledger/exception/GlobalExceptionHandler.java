@@ -2,8 +2,10 @@ package com.labledger.exception;
 
 import com.labledger.dto.ApiErrorResponseDto;
 import com.labledger.dto.FieldErrorDto;
+import jakarta.persistence.OptimisticLockException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -112,6 +114,16 @@ public class GlobalExceptionHandler {
             DataIntegrityViolationException ex,
             HttpServletRequest request) {
         return buildErrorResponse(HttpStatus.CONFLICT, "Database constraint violation", request);
+    }
+
+    @ExceptionHandler({ObjectOptimisticLockingFailureException.class, OptimisticLockException.class})
+    public ResponseEntity<ApiErrorResponseDto> handleOptimisticLock(
+            Exception ex,
+            HttpServletRequest request) {
+        String message = (ex instanceof OptimisticLockException && ex.getMessage() != null && !ex.getMessage().isBlank())
+                ? ex.getMessage()
+                : "This record was modified by another user. Please refresh and try again.";
+        return buildErrorResponse(HttpStatus.CONFLICT, message, request);
     }
 
     private ResponseEntity<ApiErrorResponseDto> buildErrorResponse(

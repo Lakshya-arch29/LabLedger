@@ -145,4 +145,20 @@ class ExperimentControllerTest {
                 .andExpect(jsonPath("$.message")
                         .value("Cannot update experiment 1 because marks have already been entered"));
     }
+
+    @Test
+    void updateExperiment_returns409_onOptimisticLockConflict() throws Exception {
+        UpdateExperimentRequestDto req = new UpdateExperimentRequestDto((short) 1, "Updated ER", (short) 25, 0L);
+        when(experimentService.updateExperiment(eq(1L), any()))
+                .thenThrow(new jakarta.persistence.OptimisticLockException(
+                        "Experiment #1 was modified by another user. Please refresh and try again."));
+
+        mockMvc.perform(put("/api/experiments/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message")
+                        .value("Experiment #1 was modified by another user. Please refresh and try again."));
+    }
 }

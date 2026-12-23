@@ -12,6 +12,7 @@ CREATE TABLE users (
     role          VARCHAR(20)  NOT NULL,
     active        BOOLEAN      NOT NULL DEFAULT TRUE,
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    version       BIGINT       NOT NULL DEFAULT 0,
     CONSTRAINT chk_users_role CHECK (role IN ('HOD', 'PROFESSOR', 'LAB_ASSISTANT', 'STUDENT'))
 );
 
@@ -42,7 +43,8 @@ CREATE TABLE lab_assistant (
     user_id    BIGINT       NOT NULL UNIQUE REFERENCES users (id),
     staff_id   VARCHAR(20)  NOT NULL UNIQUE,
     name       VARCHAR(100) NOT NULL,
-    isassigned BOOLEAN      NOT NULL DEFAULT FALSE
+    isassigned BOOLEAN      NOT NULL DEFAULT FALSE,
+    version    BIGINT       NOT NULL DEFAULT 0
 );
 
 CREATE TABLE professor (
@@ -56,7 +58,8 @@ CREATE TABLE professor (
 CREATE TABLE lab (
     id           BIGSERIAL   PRIMARY KEY,
     name         VARCHAR(60) NOT NULL UNIQUE,
-    assistant_id BIGINT      NOT NULL REFERENCES lab_assistant (id)
+    assistant_id BIGINT      NOT NULL REFERENCES lab_assistant (id),
+    version      BIGINT      NOT NULL DEFAULT 0
 );
 CREATE INDEX idx_lab_assistant ON lab (assistant_id);
 
@@ -81,6 +84,7 @@ CREATE TABLE lab_session (
     session_date         DATE      NOT NULL,
     start_time           TIME      NOT NULL,
     end_time             TIME      NOT NULL,
+    version              BIGINT    NOT NULL DEFAULT 0,
     CONSTRAINT chk_session_times CHECK (end_time > start_time),
     CONSTRAINT uq_session_batch_slot UNIQUE (batch_id, session_date, start_time)
 );
@@ -96,6 +100,7 @@ CREATE TABLE attendance (
     status         VARCHAR(7)  NOT NULL,
     marked_by      BIGINT      NOT NULL REFERENCES lab_assistant (id),
     marked_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    version        BIGINT      NOT NULL DEFAULT 0,
     CONSTRAINT chk_attendance_status CHECK (status IN ('PRESENT', 'ABSENT')),
     CONSTRAINT uq_attendance_session_student UNIQUE (lab_session_id, student_id)
 );
@@ -108,6 +113,7 @@ CREATE TABLE experiment (
     exp_no     SMALLINT     NOT NULL,
     title      VARCHAR(120) NOT NULL,
     max_marks  SMALLINT     NOT NULL,
+    version    BIGINT       NOT NULL DEFAULT 0,
     CONSTRAINT chk_experiment_max CHECK (max_marks > 0),
     CONSTRAINT uq_experiment_subject_no UNIQUE (subject_id, exp_no)
 );
@@ -119,6 +125,7 @@ CREATE TABLE marks (
     marks_obtained SMALLINT    NOT NULL,
     entered_by     BIGINT      NOT NULL REFERENCES lab_assistant (id),
     entered_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    version        BIGINT      NOT NULL DEFAULT 0,
     CONSTRAINT chk_marks_nonnegative CHECK (marks_obtained >= 0),
     CONSTRAINT uq_marks_student_experiment UNIQUE (student_id, experiment_id)
 );

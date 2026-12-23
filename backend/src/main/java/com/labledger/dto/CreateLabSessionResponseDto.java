@@ -30,5 +30,6 @@ public class CreateLabSessionResponseDto {
     private LocalDate sessionDate;
     private LocalTime startTime;
     private LocalTime endTime;
+    private Long version;
     private String message;
 }

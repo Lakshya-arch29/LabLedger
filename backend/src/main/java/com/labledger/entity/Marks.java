@@ -42,6 +42,10 @@ public class Marks {
     @Column(name = "entered_at", nullable = false)
     private Instant enteredAt;
 
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version = 0L;
+
     @PrePersist
     void onCreate() {
         if (enteredAt == null) {

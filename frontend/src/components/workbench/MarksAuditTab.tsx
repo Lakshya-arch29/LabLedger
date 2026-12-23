@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   api,
+  ApiError,
   type BatchItem,
   type ExperimentItem,
   type LabAssistantItem,
@@ -134,15 +135,20 @@ export default function MarksAuditTab({ session, onSuccess, onError }: Props) {
       onError(new Error(`Enter a numeric mark for roll ${rollNo}`))
       return
     }
+    const existingRow = rows.find((r) => r.rollNo === rollNo)
     try {
       const updated = await api.putSingleMark(Number(experimentId), rollNo, {
         marksObtained: Number(raw),
         staffId,
+        ...(existingRow?.entered && existingRow.version != null ? { version: existingRow.version } : {}),
       })
       onSuccess(`${updated.message ?? 'Saved'} for Roll ${rollNo}: ${updated.marksObtained}/${updated.maxMarks}`)
       await loadMarksSheet()
     } catch (err) {
       onError(err)
+      if (err instanceof ApiError && err.status === 409) {
+        await loadMarksSheet()
+      }
     }
   }
 
