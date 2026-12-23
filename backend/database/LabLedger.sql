@@ -134,14 +134,6 @@ CREATE TABLE marks_audit_log (
 );
 CREATE INDEX idx_audit_marks ON marks_audit_log (marks_id);
 
--- ---------- Seed Initial HOD ----------
-INSERT INTO users (username, email, dob, password_hash, role, active)
-VALUES (
-    'hod',
-    'hod@labledger.local',
-    '1980-01-01',
-    crypt('Hod@12345', gen_salt('bf', 10)),
-    'HOD',
-    TRUE
-)
-ON CONFLICT (username) DO NOTHING;
+-- ---------- Initial HOD ----------
+-- The initial HOD account is created automatically on first backend startup
+-- from HOD_USERNAME, HOD_EMAIL, HOD_PASSWORD (and optional HOD_DOB) in .env / environment.

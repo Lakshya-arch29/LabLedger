@@ -133,11 +133,7 @@ export default function AccessPage({
     onFillSample: () => {
       if (!selectedRole) return
       setIdentifier(selectedRole.sampleId)
-      if (selectedRole.id === 'hod') {
-        setPassword('Hod@12345')
-      } else {
-        setPassword('')
-      }
+      setPassword('')
       setErrorMessage(null)
     },
     onSubmit: handleVerify,
