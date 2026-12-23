@@ -98,7 +98,10 @@ export default function App() {
     )
   }
 
-  if (view === 'workbench') {
+  const canUseWorkbench = import.meta.env.DEV
+  const openWorkbench = canUseWorkbench ? () => setView('workbench') : undefined
+
+  if (canUseWorkbench && view === 'workbench') {
     return (
       <div className="min-h-screen bg-canvas">
         <div className="fixed bottom-4 right-4 z-40">
@@ -126,7 +129,7 @@ export default function App() {
         session={session}
         theme={theme}
         onToggleTheme={toggleTheme}
-        onOpenWorkbench={() => setView('workbench')}
+        onOpenWorkbench={openWorkbench}
         onSignOut={handleSignOut}
       />
     )
@@ -137,7 +140,7 @@ export default function App() {
         session={session}
         theme={theme}
         onToggleTheme={toggleTheme}
-        onOpenWorkbench={() => setView('workbench')}
+        onOpenWorkbench={openWorkbench}
         onSignOut={handleSignOut}
       />
     )
@@ -148,7 +151,7 @@ export default function App() {
         session={session}
         theme={theme}
         onToggleTheme={toggleTheme}
-        onOpenWorkbench={() => setView('workbench')}
+        onOpenWorkbench={openWorkbench}
         onSignOut={handleSignOut}
       />
     )
@@ -158,7 +161,7 @@ export default function App() {
       session={session}
       theme={theme}
       onToggleTheme={toggleTheme}
-      onOpenWorkbench={() => setView('workbench')}
+      onOpenWorkbench={openWorkbench}
       onSignOut={handleSignOut}
     />
   )
