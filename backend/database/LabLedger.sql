@@ -73,6 +73,18 @@ CREATE TABLE professor_subject (
 CREATE INDEX idx_professor_subject_prof ON professor_subject (professor_id);
 CREATE INDEX idx_professor_subject_subj ON professor_subject (subject_id);
 
+-- ---------- Experiments ----------
+CREATE TABLE experiment (
+    id         BIGSERIAL    PRIMARY KEY,
+    subject_id BIGINT       NOT NULL REFERENCES subject (id),
+    exp_no     SMALLINT     NOT NULL,
+    title      VARCHAR(120) NOT NULL,
+    max_marks  SMALLINT     NOT NULL,
+    version    BIGINT       NOT NULL DEFAULT 0,
+    CONSTRAINT chk_experiment_max CHECK (max_marks > 0),
+    CONSTRAINT uq_experiment_subject_no UNIQUE (subject_id, exp_no)
+);
+
 -- ---------- Sessions ----------
 -- professor_subject_id enforces that the professor is assigned to that subject;
 -- lab_id and batch_id assign the physical lab and student batch;
@@ -109,18 +121,7 @@ CREATE TABLE attendance (
 );
 CREATE INDEX idx_attendance_student ON attendance (student_id);
 
--- ---------- Experiments & Marks ----------
-CREATE TABLE experiment (
-    id         BIGSERIAL    PRIMARY KEY,
-    subject_id BIGINT       NOT NULL REFERENCES subject (id),
-    exp_no     SMALLINT     NOT NULL,
-    title      VARCHAR(120) NOT NULL,
-    max_marks  SMALLINT     NOT NULL,
-    version    BIGINT       NOT NULL DEFAULT 0,
-    CONSTRAINT chk_experiment_max CHECK (max_marks > 0),
-    CONSTRAINT uq_experiment_subject_no UNIQUE (subject_id, exp_no)
-);
-
+-- ---------- Marks ----------
 CREATE TABLE marks (
     id             BIGSERIAL   PRIMARY KEY,
     student_id     BIGINT      NOT NULL REFERENCES student (id),
