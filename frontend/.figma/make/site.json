@@ -1,1 +1,5 @@
-{}
+{
+  "title": "LabLedger",
+  "description": "A tamper-proof digital record of college lab attendance, experiments, and marks.",
+  "language": "en"
+}
