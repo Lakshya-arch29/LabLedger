@@ -4,6 +4,7 @@ import com.labledger.dto.CreateLabSessionRequestDto;
 import com.labledger.dto.CreateLabSessionResponseDto;
 import com.labledger.dto.UpdateLabSessionRequestDto;
 import com.labledger.entity.Batch;
+import com.labledger.entity.Experiment;
 import com.labledger.entity.Lab;
 import com.labledger.entity.LabSession;
 import com.labledger.entity.Professor;
@@ -16,6 +17,7 @@ import com.labledger.exception.ResourceNotFoundException;
 import com.labledger.exception.SessionModificationNotAllowedException;
 import com.labledger.repository.AttendanceRepository;
 import com.labledger.repository.BatchRepository;
+import com.labledger.repository.ExperimentRepository;
 import com.labledger.repository.LabRespository;
 import com.labledger.repository.LabSessionRepository;
 import com.labledger.repository.ProfessorRepository;
@@ -40,6 +42,7 @@ public class LabSessionService {
     private final SubjectRepository subjectRepository;
     private final StudentRepository studentRepository;
     private final AttendanceRepository attendanceRepository;
+    private final ExperimentRepository experimentRepository;
 
     public LabSessionService(LabSessionRepository labSessionRepository,
                              ProfessorRepository professorRepository,
@@ -48,7 +51,8 @@ public class LabSessionService {
                              BatchRepository batchRepository,
                              SubjectRepository subjectRepository,
                              StudentRepository studentRepository,
-                             AttendanceRepository attendanceRepository) {
+                             AttendanceRepository attendanceRepository,
+                             ExperimentRepository experimentRepository) {
         this.labSessionRepository = labSessionRepository;
         this.professorRepository = professorRepository;
         this.labRespository = labRespository;
@@ -57,6 +61,7 @@ public class LabSessionService {
         this.subjectRepository = subjectRepository;
         this.studentRepository = studentRepository;
         this.attendanceRepository = attendanceRepository;
+        this.experimentRepository = experimentRepository;
     }
 
     @Transactional
@@ -69,6 +74,7 @@ public class LabSessionService {
                 dto.getLab_name(),
                 dto.getBatch_name(),
                 dto.getSubject_name(),
+                dto.getExperimentId(),
                 dto.getSessionDate(),
                 dto.getStartTime(),
                 dto.getEndTime(),
@@ -112,6 +118,7 @@ public class LabSessionService {
                 dto.getLab_name(),
                 dto.getBatch_name(),
                 dto.getSubject_name(),
+                dto.getExperimentId(),
                 dto.getSessionDate(),
                 dto.getStartTime(),
                 dto.getEndTime(),
@@ -149,6 +156,7 @@ public class LabSessionService {
                                      String labName,
                                      String batchName,
                                      String subjectName,
+                                     Long experimentId,
                                      LocalDate sessionDate,
                                      LocalTime startTime,
                                      LocalTime endTime,
@@ -158,15 +166,33 @@ public class LabSessionService {
         ProfessorSubject professorSubject = resolveProfessorSubject(facultyId, subjectName);
         Lab lab = resolveLab(labId, labName);
         Batch batch = resolveBatch(batchName);
+        Experiment experiment = resolveOptionalExperiment(experimentId, professorSubject.getSubject());
 
         checkNoOverlaps(lab, professorSubject.getProfessor(), batch, sessionDate, startTime, endTime, excludeSessionId);
 
         target.setProfessorSubject(professorSubject);
         target.setLab(lab);
         target.setBatch(batch);
+        target.setExperiment(experiment);
         target.setSessionDate(sessionDate);
         target.setStartTime(startTime);
         target.setEndTime(endTime);
+    }
+
+    private Experiment resolveOptionalExperiment(Long experimentId, subject sessionSubject) {
+        if (experimentId == null) {
+            return null;
+        }
+        Experiment experiment = experimentRepository.findByIdWithDetails(experimentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Experiment not found with id: " + experimentId));
+        if (!experiment.getSubject().getId().equals(sessionSubject.getId())) {
+            throw new InvalidRequestException(
+                    "Experiment " + experimentId + " belongs to subject "
+                            + experiment.getSubject().getCode()
+                            + ", not " + sessionSubject.getCode()
+            );
+        }
+        return experiment;
     }
 
     private void validateTimeRange(LocalTime startTime, LocalTime endTime) {
@@ -280,6 +306,7 @@ public class LabSessionService {
         subject subj = professorSubject.getSubject();
         Lab lab = session.getLab();
         Batch batch = session.getBatch();
+        Experiment experiment = session.getExperiment();
 
         return CreateLabSessionResponseDto.builder()
                 .id(session.getId())
@@ -293,6 +320,9 @@ public class LabSessionService {
                 .subjectId(subj.getId())
                 .subjectCode(subj.getCode())
                 .subjectName(subj.getName())
+                .experimentId(experiment != null ? experiment.getId() : null)
+                .experimentNo(experiment != null ? experiment.getExpNo() : null)
+                .experimentTitle(experiment != null ? experiment.getTitle() : null)
                 .sessionDate(session.getSessionDate())
                 .startTime(session.getStartTime())
                 .endTime(session.getEndTime())

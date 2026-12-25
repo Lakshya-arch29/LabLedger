@@ -31,6 +31,9 @@ public class UpdateLabSessionRequestDto {
     @NotBlank(message = "Subject name is required")
     private String subject_name;
 
+    // Optional: which experiment is taught in this session
+    private Long experimentId;
+
     @NotNull(message = "Session date is required")
     @FutureOrPresent(message = "Session date cannot be in the past")
     private LocalDate sessionDate;

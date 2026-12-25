@@ -4,6 +4,7 @@ import com.labledger.dto.CreateLabSessionRequestDto;
 import com.labledger.dto.CreateLabSessionResponseDto;
 import com.labledger.dto.UpdateLabSessionRequestDto;
 import com.labledger.entity.Batch;
+import com.labledger.entity.Experiment;
 import com.labledger.entity.Lab;
 import com.labledger.entity.LabSession;
 import com.labledger.entity.Professor;
@@ -16,6 +17,7 @@ import com.labledger.exception.ResourceNotFoundException;
 import com.labledger.exception.SessionModificationNotAllowedException;
 import com.labledger.repository.AttendanceRepository;
 import com.labledger.repository.BatchRepository;
+import com.labledger.repository.ExperimentRepository;
 import com.labledger.repository.LabRespository;
 import com.labledger.repository.LabSessionRepository;
 import com.labledger.repository.ProfessorRepository;
@@ -50,6 +52,7 @@ class LabSessionServiceTest {
     @Mock private SubjectRepository subjectRepository;
     @Mock private StudentRepository studentRepository;
     @Mock private AttendanceRepository attendanceRepository;
+    @Mock private ExperimentRepository experimentRepository;
 
     @InjectMocks
     private LabSessionService labSessionService;
@@ -235,5 +238,81 @@ class LabSessionServiceTest {
     void getSessionById_throwsNotFound_whenMissing() {
         when(labSessionRepository.findByIdWithDetails(999L)).thenReturn(Optional.empty());
         assertThrows(ResourceNotFoundException.class, () -> labSessionService.getSessionById(999L));
+    }
+
+    @Test
+    void createSession_withMatchingExperiment_setsExperimentFields() {
+        CreateLabSessionRequestDto dto = validCreateDto();
+        dto.setExperimentId(77L);
+
+        Experiment exp = new Experiment();
+        exp.setId(77L);
+        exp.setSubject(subj);
+        exp.setExpNo((short) 2);
+        exp.setTitle("SQL Joins");
+
+        when(professorRepository.findByFacultyId("FAC-101")).thenReturn(professor);
+        when(subjectRepository.findByCodeIgnoreCase("DBMS")).thenReturn(Optional.of(subj));
+        when(professorSubjectRepository.findByProfessorIdAndSubjectIdWithDetails(10L, 50L))
+                .thenReturn(Optional.of(professorSubject));
+        when(labRespository.findByName("Systems Lab 1")).thenReturn(Optional.of(lab));
+        when(batchRepository.findByName("COMP-A1")).thenReturn(Optional.of(batch));
+        when(experimentRepository.findByIdWithDetails(77L)).thenReturn(Optional.of(exp));
+        when(labSessionRepository.findOverlappingLabSessions(any(), any(), any(), any())).thenReturn(List.of());
+        when(labSessionRepository.findOverlappingBatchSessions(any(), any(), any(), any())).thenReturn(List.of());
+        when(labSessionRepository.findOverlappingProfessorSessions(any(), any(), any(), any())).thenReturn(List.of());
+        when(labSessionRepository.save(any(LabSession.class))).thenAnswer(inv -> {
+            LabSession s = inv.getArgument(0);
+            s.setId(101L);
+            return s;
+        });
+
+        CreateLabSessionResponseDto response = labSessionService.createSession(dto);
+
+        assertEquals(77L, response.getExperimentId());
+        assertEquals((short) 2, response.getExperimentNo());
+        assertEquals("SQL Joins", response.getExperimentTitle());
+    }
+
+    @Test
+    void createSession_throwsInvalidRequest_whenExperimentSubjectMismatch() {
+        CreateLabSessionRequestDto dto = validCreateDto();
+        dto.setExperimentId(88L);
+
+        subject otherSubj = new subject();
+        otherSubj.setId(99L);
+        otherSubj.setCode("OS");
+
+        Experiment exp = new Experiment();
+        exp.setId(88L);
+        exp.setSubject(otherSubj);
+
+        when(professorRepository.findByFacultyId("FAC-101")).thenReturn(professor);
+        when(subjectRepository.findByCodeIgnoreCase("DBMS")).thenReturn(Optional.of(subj));
+        when(professorSubjectRepository.findByProfessorIdAndSubjectIdWithDetails(10L, 50L))
+                .thenReturn(Optional.of(professorSubject));
+        when(labRespository.findByName("Systems Lab 1")).thenReturn(Optional.of(lab));
+        when(batchRepository.findByName("COMP-A1")).thenReturn(Optional.of(batch));
+        when(experimentRepository.findByIdWithDetails(88L)).thenReturn(Optional.of(exp));
+
+        assertThrows(InvalidRequestException.class, () -> labSessionService.createSession(dto));
+        verify(labSessionRepository, never()).save(any());
+    }
+
+    @Test
+    void createSession_throwsNotFound_whenExperimentMissing() {
+        CreateLabSessionRequestDto dto = validCreateDto();
+        dto.setExperimentId(999L);
+
+        when(professorRepository.findByFacultyId("FAC-101")).thenReturn(professor);
+        when(subjectRepository.findByCodeIgnoreCase("DBMS")).thenReturn(Optional.of(subj));
+        when(professorSubjectRepository.findByProfessorIdAndSubjectIdWithDetails(10L, 50L))
+                .thenReturn(Optional.of(professorSubject));
+        when(labRespository.findByName("Systems Lab 1")).thenReturn(Optional.of(lab));
+        when(batchRepository.findByName("COMP-A1")).thenReturn(Optional.of(batch));
+        when(experimentRepository.findByIdWithDetails(999L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> labSessionService.createSession(dto));
+        verify(labSessionRepository, never()).save(any());
     }
 }

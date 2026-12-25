@@ -81,4 +81,14 @@ public interface MarksRepository extends JpaRepository<Marks, Long> {
             """)
     List<Marks> findByExperimentIdAndBatchIdWithDetails(@Param("experimentId") Long experimentId,
                                                         @Param("batchId") Long batchId);
+
+    @Query("""
+            SELECT m.experiment.id, COUNT(m.id)
+            FROM Marks m
+            WHERE m.experiment.subject.id = :subjectId
+              AND m.student.batch.id IN :batchIds
+            GROUP BY m.experiment.id
+            """)
+    List<Object[]> countMarksByExperimentForSubjectAndBatches(@Param("subjectId") Long subjectId,
+                                                              @Param("batchIds") Collection<Long> batchIds);
 }

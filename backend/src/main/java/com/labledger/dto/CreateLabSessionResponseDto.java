@@ -27,6 +27,9 @@ public class CreateLabSessionResponseDto {
     private Long subjectId;
     private String subjectCode;
     private String subjectName;
+    private Long experimentId;
+    private Short experimentNo;
+    private String experimentTitle;
     private LocalDate sessionDate;
     private LocalTime startTime;
     private LocalTime endTime;

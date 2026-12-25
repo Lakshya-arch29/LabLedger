@@ -31,6 +31,9 @@ public class CreateLabSessionRequestDto {
     @NotBlank(message = "Subject name is required")
     private String subject_name;
 
+    // Optional: which experiment is taught in this session
+    private Long experimentId;
+
     @NotNull(message = "Session date is required")
     @FutureOrPresent(message = "Session date cannot be in the past")
     private LocalDate sessionDate = LocalDate.now();
@@ -40,4 +43,22 @@ public class CreateLabSessionRequestDto {
 
     @NotNull(message = "End time is required")
     private LocalTime endTime;
+
+    public CreateLabSessionRequestDto(String faculty_id,
+                                      String lab_name,
+                                      Long labId,
+                                      String batch_name,
+                                      String subject_name,
+                                      LocalDate sessionDate,
+                                      LocalTime startTime,
+                                      LocalTime endTime) {
+        this.faculty_id = faculty_id;
+        this.lab_name = lab_name;
+        this.labId = labId;
+        this.batch_name = batch_name;
+        this.subject_name = subject_name;
+        this.sessionDate = sessionDate;
+        this.startTime = startTime;
+        this.endTime = endTime;
+    }
 }

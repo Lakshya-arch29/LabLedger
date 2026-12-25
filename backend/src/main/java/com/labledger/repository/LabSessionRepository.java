@@ -21,6 +21,7 @@ public interface LabSessionRepository extends JpaRepository<LabSession, Long>, L
                         JOIN FETCH ls.lab l
                         JOIN FETCH l.assistant
                         JOIN FETCH ls.batch
+                        LEFT JOIN FETCH ls.experiment
                         WHERE ls.id = :id
                         """)
         Optional<LabSession> findByIdWithDetails(@Param("id") Long id);
@@ -33,6 +34,7 @@ public interface LabSessionRepository extends JpaRepository<LabSession, Long>, L
                         JOIN FETCH ls.lab l
                         JOIN FETCH l.assistant
                         JOIN FETCH ls.batch b
+                        LEFT JOIN FETCH ls.experiment
                         WHERE b.id = :batchId
                         ORDER BY ls.sessionDate ASC, ls.startTime ASC, ls.id ASC
                         """)
@@ -135,5 +137,20 @@ public interface LabSessionRepository extends JpaRepository<LabSession, Long>, L
         boolean existsForBatchSubjectAndAssistant(@Param("batchId") Long batchId,
                         @Param("subjectId") Long subjectId,
                         @Param("assistantId") Long assistantId);
+
+        @Query("""
+                        SELECT DISTINCT ls.batch.id FROM LabSession ls
+                        WHERE ls.professorSubject.id = :professorSubjectId
+                        """)
+        List<Long> findDistinctBatchIdsByProfessorSubjectId(@Param("professorSubjectId") Long professorSubjectId);
+
+        @Query("""
+                        SELECT DISTINCT e FROM LabSession ls
+                        JOIN ls.experiment e
+                        WHERE ls.professorSubject.id = :professorSubjectId
+                        ORDER BY e.expNo ASC, e.id ASC
+                        """)
+        List<com.labledger.entity.Experiment> findDistinctExperimentsByProfessorSubjectId(
+                        @Param("professorSubjectId") Long professorSubjectId);
 
 }

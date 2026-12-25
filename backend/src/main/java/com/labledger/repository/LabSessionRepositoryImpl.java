@@ -33,6 +33,7 @@ public class LabSessionRepositoryImpl implements LabSessionRepositoryCustom {
         psFetch.fetch("subject", JoinType.INNER);
         root.fetch("lab", JoinType.INNER);
         root.fetch("batch", JoinType.INNER);
+        root.fetch("experiment", JoinType.LEFT);
 
         List<Predicate> predicates = new ArrayList<>();
         if (labId != null) {

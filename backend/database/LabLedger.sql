@@ -75,12 +75,14 @@ CREATE INDEX idx_professor_subject_subj ON professor_subject (subject_id);
 
 -- ---------- Sessions ----------
 -- professor_subject_id enforces that the professor is assigned to that subject;
--- lab_id and batch_id assign the physical lab and student batch.
+-- lab_id and batch_id assign the physical lab and student batch;
+-- experiment_id optionally records which experiment is taught in this session.
 CREATE TABLE lab_session (
     id                   BIGSERIAL PRIMARY KEY,
     professor_subject_id BIGINT    NOT NULL REFERENCES professor_subject (id),
     lab_id               BIGINT    NOT NULL REFERENCES lab (id),
     batch_id             BIGINT    NOT NULL REFERENCES batch (id),
+    experiment_id        BIGINT    REFERENCES experiment (id),
     session_date         DATE      NOT NULL,
     start_time           TIME      NOT NULL,
     end_time             TIME      NOT NULL,
@@ -91,6 +93,7 @@ CREATE TABLE lab_session (
 CREATE INDEX idx_session_prof_subj  ON lab_session (professor_subject_id);
 CREATE INDEX idx_session_lab        ON lab_session (lab_id);
 CREATE INDEX idx_session_batch_date ON lab_session (batch_id, session_date);
+CREATE INDEX idx_session_experiment ON lab_session (experiment_id);
 
 -- ---------- Attendance ----------
 CREATE TABLE attendance (

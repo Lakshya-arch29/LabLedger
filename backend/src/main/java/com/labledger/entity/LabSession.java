@@ -31,6 +31,10 @@ public class LabSession {
     @JoinColumn(name = "batch_id", nullable = false)
     private Batch batch;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "experiment_id")
+    private Experiment experiment;
+
     @Column(name = "session_date", nullable = false)
     private LocalDate sessionDate;
 
