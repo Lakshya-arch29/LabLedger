@@ -1,0 +1,2 @@
+# Store logo PNGs directly in Git so Vercel/Vite can serve them without Git LFS hydration.
+*.png -filter -diff -merge -text
