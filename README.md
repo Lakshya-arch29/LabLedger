@@ -1,385 +1,273 @@
-
-
 <p align="center">
-  <img src="docs/LabLedger.png" alt="LabLedger Logo" width="200">
+  <img src="docs/LabLedger.png" alt="LabLedger Logo" width="180">
 </p>
 
 <h1 align="center">LabLedger</h1>
 
 <p align="center">
- 
+  A tamper-proof digital record of college lab attendance, experiments, and marks.
 </p>
 
-
-
-A tamper-proof digital record of lab attendance, experiments, and marks for college practicals.
-
-LabLedger is a web app (phone and desktop) that replaces paper registers, scattered Excel sheets, and WhatsApp groups for college lab practicals. It does two jobs, in two separate modes: it keeps a trustworthy record of the whole lab semester (**Mode 1**), and it keeps term work submission day organised (**Mode 2**).
-
-**Status:** Mode 1 backend (Spring Boot 3 + PostgreSQL + stateless JWT auth & role-based `@PreAuthorize` authorization) and live React frontend role dashboards are implemented. Mode 2 is designed here and starts after Mode 1 is piloted.
-
----
-## Preview  intial design here :
-![sing-in.png](docs/ScreenShots/sing-in.png.png)
-![admin-page.png](docs/ScreenShots/admin-page.png.png)
-![lab-assistant.png](docs/ScreenShots/lab-assistant.png.png)
-![professor-page.png](docs/ScreenShots/professor-page.png.png)
-
-## Why LabLedger ?
-
-Lab practicals run on paper and chat apps, and this causes two different kinds of trouble.
-
-**1. The records are unreliable (all semester)**
-- Marks live on paper or in Excel sheets on individual computers.
-- Shared sheets let anyone edit anyone's marks, with no trace of who changed what.
-- Teachers lose track of which experiments were actually conducted and which are remaining.
-- Manuals are scattered across random Google Classroom links and WhatsApp groups.
-- Students have no easy way to cross-check the marks recorded against them.
-
-**2. Submission day is chaotic (a few days per term)**
-- Teachers are spread across labs and time slots, and students do not know where their teacher is, or when.
-- Plans change on the day (late, moved, cancelled) and the news does not reach the right students.
-- Announcements go to everyone, so each student has to work out which ones are for their batch.
-- Students do not know which experiments they still owe, so they arrive unprepared.
-- Crowds form with no clear order.
-
-## How LabLedger solves it
-
-LabLedger replaces the scattered tools with **one secure system** built on four principles:
-
-- **One source of truth.** Attendance, experiments, marks, manuals, and notices live in one place.
-- **Strict roles.** Admin/HOD, lab assistant, teacher, and student each see and do only what their role allows, and the backend enforces it.
-- **Nothing changes silently.** Every change to marks (and later, to submission slots) is recorded in an append-only audit trail: who, when, old value, new value.
-- **The right information reaches the right batch.** Notices, manuals, and submission slots are targeted at specific batches, so students see only what concerns them.
-
-## How the two modes do it
-
-### Mode 1 fixes the records problem
-
-Mode 1 runs every lab week. The assistant takes attendance and records which experiment was actually conducted. Marks are entered with a full audit log. Teachers see a live "done vs remaining" dashboard. Students can view their own attendance and marks and report a mismatch. Manuals and notices are delivered only to the right batch.
-
-### Mode 2 fixes submission day
-
-Mode 2 turns the announcement teachers already have to make (where, when, which batch) into a **submission slot**. Only the targeted batch sees the slot and is notified, and delays or moves are one tap. Each student also sees which experiments they still owe. Teachers who agree can switch on a queue for their slot.
-
-### How they work together
-
-Mode 1 comes first and is used every week. Mode 2 builds on its data (batches, labs, staff assignments, and each student's pending experiments), so submission day starts from accurate records. Mode 2 only adds new tables and never changes how Mode 1 works.
-
-| Issue | Solved by | How |
-|---|---|---|
-| Marks can be edited without a trace | Mode 1 | Role-scoped entry plus an append-only audit log |
-| Nobody knows which experiments were done | Mode 1 | The assistant picks the experiment from the teacher's plan at each session |
-| Students cannot check their marks | Mode 1 | Read-only student view with "Report mismatch" |
-| Manuals and notices are scattered | Mode 1 | Batch-scoped manuals and one notice feed |
-| Students do not know where their teacher is | Mode 2 | Submission slots visible to the targeted batch |
-| Changes on the day do not reach students | Mode 2 | One-tap status updates with batch-only notifications |
-| Students arrive without knowing what they owe | Mode 2 | Slot card with pending experiments from Mode 1 data |
-| Crowds with no order | Mode 2 | Optional per-slot queue, only if the teacher agrees |
-
-## The two modes at a glance
-
-| | Mode 1: Regular weeks | Mode 2: Term work submission day |
-|---|---|---|
-| **When it is used** | Every lab session, all semester | The submission day (a few days per term) |
-| **Question it answers** | What happened in the lab, and what are my marks? | Where is my teacher, when, and who is next for my batch? |
-| **Core objects** | Sessions, attendance, marks, plans, manuals | Submission slots, status updates, notifications, optional queue |
-| **Ships** | Version 1 | After the Mode 1 pilot |
+<p align="center">
+  <a href="https://labledger-one.vercel.app"><strong>Live Demo</strong></a> ·
+  <a href="docs/LabLedger_API_Endpoint_Tracker_Updated_9_Dec_2026.md"><strong>API Tracker</strong></a>
+</p>
 
 ---
 
-# Mode 1: Regular weeks
+LabLedger is a web application (desktop and mobile) that replaces paper registers, scattered spreadsheets, and ad-hoc chat threads for college lab practicals. It provides one source of truth across four strictly enforced roles—**HOD**, **Lab Assistant**, **Professor**, and **Student**—with optimistic locking, future-session edit locks, and an append-only audit trail for every marks change.
 
-## The problem
+**Status:** Deployed and live.
+- **Frontend:** `https://labledger-one.vercel.app` (Vercel)
+- **Backend:** Spring Boot 3.2 REST API (Render, Docker)
+- **Database:** PostgreSQL (Supabase)
 
-During a typical semester, and especially at submission time:
-
-- Marks live on paper or in Excel sheets on individual computers.
-- Shared sheets let anyone edit anyone's marks, with no trace of who changed what.
-- Teachers lose track of which experiments were actually conducted and which are remaining.
-- Manuals are scattered across random Google Classroom links and WhatsApp groups.
-- Students have no easy way to cross-check the marks recorded against them.
-
-## The idea
-
-One system, four roles, strict permissions, and a full audit trail.
-
-| Role | Can do | Cannot do |
-|---|---|---|
-| **Admin / HOD** | Create batches, import students from Excel, issue credentials, assign staff to batches, post notices to everyone | Edit marks silently (all changes are logged) |
-| **Lab Assistant** | Take attendance, record the experiment conducted each session, enter marks out of 100 for their assigned batches | Touch batches they are not assigned to; delete audit history |
-| **Teacher** | Set the weekly experiment plan, upload manuals, view progress, attendance and marks status, export to Excel, post notices | Edit marks or attendance |
-| **Student** | View own attendance and marks (read-only), download manuals, read notices, flag a mismatch | Edit anything |
-
-## Features
-
-### Attendance and session record
-- The assistant takes attendance per lab session.
-- In the same step, the assistant picks which experiment was conducted from the teacher's plan. The teacher's "done vs remaining" view therefore fills itself in.
-
-### Marks
-- The assistant enters each student's marks (out of 100) for each experiment, as certified by the teacher in the journal.
-- Every create or change is written to an append-only audit log: who, when, old value, new value.
-- Students can view their marks and use **Report mismatch** if something looks wrong.
-
-### Teacher dashboard
-- Per batch: experiments done and remaining, attendance percentage, and which students' marks are up to date or pending.
-- Weekly plan editor (teachers only, fully flexible).
-- Read-only data with Excel export.
-
-### Manuals
-- Teachers upload experiment PDFs against a subject and experiment.
-- Only students of the relevant batch can view or download them. No public links.
-
-### Notices
-- Posted by the admin/HOD, teachers, or assistants.
-- Targeted at everyone, a department, or specific batches.
-- Staff can only target batches they are assigned to; the HOD can target everyone.
-- Students see one feed with an unread badge.
-
-### Admin
-- Bulk import students from Excel.
-- Create batches (e.g. COMP-C3), assign assistants and teachers.
-- Issue credentials and reset passwords.
+> **Note:** The backend runs on Render's free tier, which sleeps after ~15 minutes of inactivity. The first request after idle time may take **45–60 seconds** to wake up.
 
 ---
 
-# Mode 2: Term work submission day
+## Try It Live (Demo Accounts)
 
-> **Status:** Design only. Mode 2 starts after Mode 1 is stable and has been piloted with a real batch.
+Select the matching role on the [Sign-In page](https://labledger-one.vercel.app) and enter these credentials:
 
-## The problem
-
-On submission day, many teachers are spread across many labs and time slots, and students from many batches need to find the right teacher at the right time. Typical problems (to be confirmed in the Month 1 interviews):
-
-- Students do not know where their teacher is, or when, unless someone forwards a message.
-- Plans change on the day (a teacher is late, moves to another lab, or cancels) and the news does not reach the right students.
-- Announcements reach everyone, so each student has to sort out which ones are for their batch.
-- Students do not know which experiments they still owe, so they arrive unprepared.
-- Crowds form with no clear order.
-
-## The idea
-
-On submission day, teachers already have to announce where they will be, at what time, and for which batch. Mode 2 turns that announcement into a **submission slot** that only the targeted batch can see, and notifies those students whenever it is posted or changed.
-
-> Example: **Teacher X, Lab 2, 10:00 to 12:00, batch C3.** Only C3 students see this slot and receive the notification. Other batches never see it.
-
-## Who can do what (Mode 2)
-
-| Role | Sees | Can do |
+| Role | Username | Password |
 |---|---|---|
-| **Student** | Only slots for their own batch | Read-only; receive notifications; see their own pending experiments next to the slot; join the queue if the slot has one |
-| **Teacher** | Their own slots, plus slots for batches they are assigned to | Create and edit their own slots; update status; turn the optional queue on or off for a slot |
-| **Lab Assistant** | Slots for their assigned batches | Mark a slot Active, Delayed, or Moved; run the queue ("call next") when it is enabled |
-| **Admin / HOD** | All slots | Create, correct, or cancel any slot; view the full day |
+| **Lab Assistant** | `Assistant-02` | `Assistant-02` |
+| **Student** | `Student-02` | `Student-02` |
+| **Professor** | `Professor-01` | `Professor-01` |
 
-All visibility rules are enforced in the backend, not only hidden in the UI.
+> **Heads up:** Because these shared demo accounts use temporary passwords (same as username), you will see a reminder banner to change the password after logging in. Please **leave the demo passwords unchanged** so other visitors can sign in too. **HOD** access is intentionally kept private and provisioned via environment variables on deployment.
 
-## Features
+---
 
-### Submission slots
-- A slot holds: teacher, lab, subject, batch, start and end time, status, and an optional note.
-- If one teacher covers several batches in the same period, one slot row is stored per batch, so scoping stays a simple "student's batch equals slot's batch" check.
+## Preview
 
-### Batch-scoped visibility
-- Students see only the slots of their own batch.
-- A student of one batch can never read, or be notified about, another batch's slot.
+![Sign-in](docs/ScreenShots/sign-in.png)
+![HOD Registry & Admission](docs/ScreenShots/hod-registry.png)
+![Student Schedule](docs/ScreenShots/student-schedule.png)
+![Student Attendance](docs/ScreenShots/student-attendance.png)
+![Student Marks](docs/ScreenShots/student-marks.png)
 
-### One-tap status updates
-- Teachers and assistants can mark a slot **Delayed** ("running 20 minutes late"), **Moved** ("now in Lab 4"), **Cancelled**, **Active**, or **Done**.
-- Every slot shows when it was last updated, so stale information is obvious.
+---
 
-### Notifications (targeted at the slot's batch only)
-- A new slot is posted.
-- A slot's lab or time changes.
-- A slot is delayed, moved, or cancelled.
-- A reminder shortly before a slot starts.
-- If the queue is on: "you're next".
+## Why LabLedger?
 
-Delivery starts with the in-app notice feed and unread badge. Web push through the PWA comes after that.
+Lab practicals commonly run on paper registers and shared Excel sheets, leading to predictable issues:
+- Marks can be edited silently with no record of **who** changed what or **when**.
+- Professors lose track of which experiments were actually conducted vs. remaining.
+- Students have no easy way to verify their own attendance or marks across subjects.
+- Concurrent edits by staff can overwrite each other without warning.
 
-### Personal slot card
-- Each student sees their slot together with their own **pending experiments**, taken from Mode 1 data (planned experiments minus those with marks entered).
-- Example: *Teacher X, Lab 2, 10:00 to 12:00. You still owe: Experiment 4, Experiment 5.*
-- This is a database query with simple rules. It does not need AI.
+LabLedger solves this with four core principles:
+1. **One source of truth** — users, batches, labs, subjects, experiments, sessions, attendance, and marks live in one PostgreSQL schema.
+2. **Backend-enforced roles** — every endpoint is protected by Spring Security (`@PreAuthorize` + `AuthorizationService`), not just hidden buttons in the UI.
+3. **Nothing changes silently** — every marks create or update writes an append-only row to `marks_audit_log` (`old_value`, `new_value`, `changed_by`, `changed_at`).
+4. **Safe concurrency & dates** — strict `@Version` optimistic locking returns `409 Conflict` on stale/missing versions, and future sessions (`session_date > today`) cannot be edited.
 
-### Day overview for staff
-- The HOD and teachers can see all slots for the day, by lab or by teacher, to spot clashes and gaps.
+---
 
-### Optional queue (per slot, only if the teacher agrees)
-- A slot has a `queue_enabled` flag. With it off, the slot works fully without any queue.
-- With it on, students check in, receive a token number, and see their live position.
-- The lab assistant taps "call next". A student who is not present within a few minutes of being called moves back in the line.
-- The teacher's only screen is the current student, their pending experiments, and a marks box. Marks entered here go through the normal Mode 1 marks flow and audit log.
+## Roles & Capabilities
 
-## Slot lifecycle
+| Role | Sections | Can do | Cannot do |
+|---|---|---|---|
+| **HOD** | `About`, `Schedule`, `Experiments`, `Registry`, `Manage sessions`, `Audits` | Create accounts and profiles, auto-allocate students into divisions/sub-batches (21 per division, 3 sub-batches of 7), manage labs & professor-subject assignments, schedule sessions (with optional linked `experimentId`), view experiment status across all subjects, audit attendance and marks | Edit marks directly; delete audit history |
+| **Lab Assistant** | `About`, `Schedule` | View assigned labs and sessions, take/update attendance and enter/update marks (out of each experiment's `max_marks`) for today's or past sessions | Access unassigned labs/sessions; edit future sessions; browse department-wide subjects/experiments |
+| **Professor** | `About`, `Schedule`, `Experiments`, `Syllabus` | View assigned sessions, see `Done` / `Remaining` status strictly for experiments taught in **their own** sessions (filtered by assigned subject tiles), add/edit syllabus experiments (before marks exist), inspect attendance & marks audit history | Enter or alter marks or attendance; view another professor's session-only experiment status |
+| **Student** | `About`, `Schedule`, `Attendance`, `Marks` | View own batch schedule, view attendance as a bar graph and drill into a monthly present/absent calendar, view marks per subject with scheduled dates (when ungraded) and batch standing (`Ahead` / `On track` / `Behind` using aggregates only) | Edit anything; view another student's individual marks or attendance |
+
+---
+
+## How Login & Authentication Work
+
+1. **Initial HOD bootstrap (no hardcoded demo HOD in SQL)**
+   - On backend startup, `HodBootstrapRunner` checks if any `HOD` exists in `users`.
+   - If none exists, it creates the initial HOD from `HOD_USERNAME`, `HOD_EMAIL`, `HOD_PASSWORD` (minimum 8 characters, must not match username), and optional `HOD_DOB` (`YYYY-MM-DD`).
+   - Subsequent restarts skip bootstrapping automatically.
+2. **Account provisioning (HOD-only)**
+   - There is **no public signup**. The HOD creates accounts via `POST /api/users` and then creates the matching Student, Professor, or Lab Assistant profile.
+   - New accounts receive a **temporary password equal to their `username`**.
+   - On login, the API returns `passwordChangeRequired: true` whenever the password still matches the username, and the dashboard displays a warning banner linking to `POST /api/auth/change-password`.
+3. **Role-checked JWT login & request flow**
+   - On the Sign-In screen, users pick their role first; if the authenticated account's backend role does not match the selected role, login is rejected client-side before opening a dashboard.
+   - A valid login issues a stateless HS256 JWT (`Authorization: Bearer <token>`, default 24h expiry).
+   - Refreshing the browser calls `GET /api/auth/me` to restore the active session.
+   - Disabled (`active = false`) accounts are rejected at login (`401`) and by `JwtAuthenticationFilter`.
+   - Any `401` on a protected endpoint clears the stored token and returns the user to Sign-In with a notice showing the endpoint path.
 
 ```mermaid
-stateDiagram-v2
-    [*] --> Planned: Teacher posts slot
-    Planned --> Active: Teacher or assistant starts
-    Planned --> Delayed: Running late
-    Planned --> Moved: Lab changed
-    Planned --> Cancelled
-    Delayed --> Active
-    Moved --> Active
-    Active --> Done
-    Active --> Cancelled
-    Done --> [*]
-    Cancelled --> [*]
+flowchart LR
+    A["Client (React)"] -->|"POST /api/auth/login"| B["AuthController"]
+    B --> C["AuthenticationManager (BCrypt)"]
+    C --> D["JwtService issues JWT"]
+    D --> A
+    A -->|"Request + Bearer JWT"| E["JwtAuthenticationFilter"]
+    E -->|"Valid token & enabled user"| F["SecurityContext"]
+    F --> G["AuthorizationFilter"]
+    G --> H["@PreAuthorize / AuthorizationService"]
+    H --> I["Controller → Service → PostgreSQL"]
 ```
-
-Every status, lab, or time change notifies the slot's batch and is recorded in the change history.
-
-## Design rules
-
-- **Use plans teachers already have to make.** Posting a slot restates the announcement they already owe; later changes are one tap.
-- **Be honest about freshness.** "Last updated" is always visible.
-- **Rely on people who are in the lab.** Assistants can update status, so the board does not depend on one teacher remembering.
-- **The queue is opt-in.** Slots and notifications must be valuable without it.
-- **Backend is the gatekeeper.** Batch scoping is checked in the service layer on every read and write.
-
-## What Mode 2 reuses from Mode 1
-
-Batches, labs, subjects, staff-to-batch assignments, the notices feed, the experiment plan and marks (for the pending list), and the append-only audit pattern. Mode 2 adds new tables and never changes Mode 1 tables.
-
-## Mode 2 data model (additions)
-
-```
-SubmissionSlot (teacher, lab, subject, batch, starts_at, ends_at,
-                status: PLANNED / ACTIVE / DELAYED / MOVED / CANCELLED / DONE,
-                note, queue_enabled, created_by, updated_at)
-SlotChange     (slot, changed_by, old_value, new_value, changed_at)   // append-only, same pattern as MarkAudit
-Notification   (user, type, slot, created_at, read_at)
-QueueEntry     (slot, student, token_no,
-                status: WAITING / CALLED / DONE / SKIPPED, joined_at)  // only used when queue_enabled
-```
-
-## Mode 2 permission tests
-
-- A student of batch C4 cannot read, or receive notifications for, a batch C3 slot.
-- A teacher cannot post a slot for a batch they are not assigned to.
-- A student cannot create or change any slot or status.
-- An assistant cannot change slots of batches they are not assigned to.
-- A student cannot join the queue of a slot that is not for their batch.
-- Every slot change produces a `SlotChange` record and a notification to the right batch only.
-
-## Mode 2 build plan (after the Mode 1 pilot)
-
-| Phase | Focus |
-|---|---|
-| 0 | Observe one real submission day by hand: where teachers actually were, how long students waited, what went wrong. Use this to confirm the problem list above. |
-| 1 | Slots, batch-scoped visibility, in-app notifications |
-| 2 | One-tap status updates, change history, reminders, web push |
-| 3 | Personal slot card with pending experiments |
-| 4 | Optional queue, built only with the teachers who agree to use it |
-
-**Success measure:** one real batch uses Mode 2 for one real submission day, with measured results such as waiting time and missed submissions compared with the previous term.
 
 ---
 
-# Shared foundation
+## Security & Data Integrity Highlights
 
-## Roadmap
+- **Stateless JWT auth** (`JJWT 0.12.6`) with `BCryptPasswordEncoder`; no server-side HTTP sessions.
+- **Strict authorization** via `@EnableMethodSecurity` (`@PreAuthorize`) and ownership/assignment checks in `AuthorizationService`.
+- **Optimistic locking (`@Version`)** on `users`, `lab_assistant`, `lab`, `experiment`, `lab_session`, `attendance`, and `marks` — stale or missing versions on updates fail with `409 Conflict`.
+- **Future-session edit locks** (`409 Conflict` via `SessionModificationNotAllowedException`) enforced in both `AttendanceService` and `MarksService`, mirrored in the UI.
+- **Append-only `marks_audit_log`** recording every mark creation and modification with no update/delete endpoint.
+- **Privacy-safe student analytics** — batch standing (`AHEAD`, `ON_TRACK`, `BEHIND`) is calculated server-side from aggregate batch averages; individual classmate marks are never exposed to students.
+- **Production hardening** — `spring.jpa.open-in-view=false`, Swagger/OpenAPI disabled in `prod`, strict CORS allowlist via `APP_ALLOWED_ORIGINS`, and `/error` permitted so unhandled errors never masquerade as `401`.
 
-| Phase | Scope |
+---
+
+## Tech Stack
+
+| Layer | Technologies |
 |---|---|
-| **Mode 1** | Attendance, session records, marks, plans, manuals, notices, dashboards, exports |
-| **Mode 2** | Submission slots, batch-scoped notifications, status updates, personal pending card, optional queue (see above) |
-| **Later** | Analytics, semester rollover, lecture timetables (out of scope for now) |
+| **Backend** | Java 21, Spring Boot 3.2, Spring Web, Spring Data JPA, Spring Security, Bean Validation, JJWT 0.12.6, springdoc-openapi 2.2, Apache POI 5.2.3, Lombok |
+| **Frontend** | React 19, TypeScript 5.7, Vite 8, Tailwind CSS v4, View Transitions API, `write-excel-file` |
+| **Database** | PostgreSQL (Supabase in production) |
+| **Testing** | JUnit 5, Spring Boot Test, Spring Security Test (122 automated tests) |
+| **Deployment** | Render (multi-stage Docker image), Vercel (static Vite build), Supabase (PostgreSQL with Session pooler) |
 
-The Mode 1 data model stores teachers, labs, batches, and subjects properly so Mode 2 can be added without a rewrite.
+---
 
-## Tech stack
+## Data Model
 
-| Layer | Choice |
+Schema source: [backend/database/LabLedger.sql](backend/database/LabLedger.sql) (13 tables):
+
+- **Accounts:** `users`
+- **Academic structure:** `batch`, `subject`
+- **Profiles (1:1 with `users`):** `student`, `lab_assistant`, `professor`
+- **Labs & assignments:** `lab`, `professor_subject`
+- **Experiments & scheduling:** `experiment`, `lab_session` (includes optional `experiment_id` FK)
+- **Records & audit:** `attendance`, `marks`, `marks_audit_log`
+
+---
+
+## API Overview
+
+Full endpoint details and request/response notes are maintained in [docs/LabLedger_API_Endpoint_Tracker_Updated_9_Dec_2026.md](docs/LabLedger_API_Endpoint_Tracker_Updated_9_Dec_2026.md).
+
+| Area | Key Endpoints |
 |---|---|
-| Backend | Spring Boot 3, Java 21, Spring Web, Spring Data JPA, Spring Security, Bean Validation |
-| Database | PostgreSQL with Flyway migrations |
-| Auth | BCrypt passwords, stateless JWT (`Authorization: Bearer <token>`) |
-| Authorization | Roles via `@PreAuthorize`, plus ownership/assignment checks in `AuthorizationService` |
-| Audit | Append-only `mark_audit` table (or Hibernate Envers); Mode 2 adds `slot_change` in the same style |
-| Excel | Apache POI |
-| API docs | springdoc-openapi (the spec drives frontend generation) |
-| Frontend | React, TypeScript, Vite, Tailwind CSS, shadcn/ui, TanStack Query |
-| Installable app | PWA via vite-plugin-pwa (Android, iOS, desktop) |
-| Live updates (Mode 2) | Start with polling every 10 to 15 seconds; web push through the PWA for notifications |
-| Files | Local disk or S3-compatible storage, served through an authorised controller |
-| Deployment | Docker Compose: Spring app, Postgres, Caddy (automatic HTTPS), daily `pg_dump` backups |
+| **Auth** | `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/change-password` |
+| **Users & Profiles** | `/api/users`, `/api/students`, `/api/professor`, `/api/lab-assistants` |
+| **Batches, Subjects & Labs** | `/api/batch`, `/api/batch/{id}/students`, `/api/subject`, `/api/subject/{subjectName}/professors`, `/api/labs` |
+| **Sessions & Professor Views** | `/api/sessions`, `/api/students/{rollNo}/sessions`, `GET /api/professor/me/subjects`, `GET /api/professor/me/subjects/{subjectName}/experiments/status` |
+| **Experiments** | `GET/POST /api/subjects/{subjectName}/experiments`, `PUT /api/experiments/{id}` |
+| **Attendance** | `/api/sessions/{id}/roster`, `/api/sessions/{id}/attendance`, `/api/students/{rollNo}/attendance`, `GET /api/students/{rollNo}/attendance/calendar?subjectName=&month=YYYY-MM`, `/api/batches/{id}/attendance` |
+| **Marks & Audit** | `PUT /api/experiments/{id}/marks/{rollNo}`, `POST/GET /api/experiments/{id}/marks`, `/api/students/{rollNo}/marks`, `GET /api/students/{rollNo}/marks/overview?subjectName=`, `GET /api/marks/{id}/history`, `/api/students/{rollNo}/experiments/remaining` |
 
-## Security principles (both modes)
+---
 
-- **The backend is the only gatekeeper.** Hiding a button in the UI protects nothing. Every permission check lives in Spring.
-- **Students are read-only on all academic data.**
-- **Staff are scoped to their assigned batches.** An assistant for COMP-C3 cannot write marks, or change slots, for any other batch.
-- **Audit logs are append-only.** No update or delete path exists, even for admins.
-- **No default passwords survive first login.**
-- **Files are never public.** Every download checks batch membership.
-- **Permission rules are covered by integration tests** (e.g. "assistant A cannot write to batch B", "student cannot read another student's marks").
+## Project Structure
 
-## Planned data model (Mode 1)
-
-Core entities (to be finalised in the schema design phase):
-
-```
-Department ──< Batch >── Student
-Department ──< Subject ──< Experiment
-Staff (teacher / assistant) ──< BatchAssignment >── Batch, Subject
-WeeklyPlan (batch, subject, experiment, week)
-LabSession (batch, subject, experiment actually done, date, conducted_by)
-Attendance (session, student, present/absent)
-Mark (student, experiment, marks_out_of_100, entered_by)
-MarkAudit (mark, old_value, new_value, changed_by, changed_at, reason)   // append-only
-MismatchReport (mark, student, note, status)
-Manual (experiment, file, uploaded_by)
-Notice (author, audience, title, body, attachment, created_at)
-NoticeTarget (notice, department or batch)
-Lab (name, location)   // foundation for Mode 2
-```
-
-Mode 2 tables are listed in the Mode 2 section above.
-
-## Proposed project structure
-
-```
-lab-ledger/
-├── backend/            # Spring Boot application
-│   ├── src/main/java/...
-│   ├── src/main/resources/db/migration/   # Flyway SQL migrations
-│   └── src/test/java/...                  # includes permission tests
-├── frontend/           # React + Vite PWA
-├── deploy/             # docker-compose.yml, Caddyfile, backup scripts
-├── docs/               # schema diagrams, API notes, decisions
+```text
+LabLedger-main/
+├── backend/
+│   ├── Dockerfile                          # Multi-stage Maven → Temurin 21 JRE image
+│   ├── pom.xml
+│   ├── database/
+│   │   ├── LabLedger.sql                   # Full PostgreSQL schema (13 tables)
+│   │   └── add-lab-session-experiment-id.sql
+│   └── src/
+│       ├── main/java/com/labledger/        # config, controller, dto, entity, exception, repository, security, service
+│       ├── main/resources/                 # application.properties, application-prod.properties
+│       └── test/java/com/labledger/        # 122 unit, controller, and authorization tests
+├── frontend/
+│   ├── package.json
+│   ├── vite.config.ts                      # Dev proxy /api → http://localhost:8080
+│   └── src/
+│       ├── assets/                         # Theme-aware PNG logo assets (.gitattributes opts out of LFS)
+│       ├── components/                     # Logo, DashboardShell, ScheduleSquares, SubjectTiles, workbench tabs
+│       ├── lib/                            # api.ts, viewTransition.ts, dates.ts
+│       └── pages/                          # AccessPage, HodPage, LabAssistantPage, ProfessorPage, StudentPage
+├── docs/                                   # Logo, initial screenshots, API endpoint tracker
 └── README.md
 ```
 
-## Getting started
+---
 
-Setup commands will be added once the backend skeleton exists. Planned prerequisites:
+## Getting Started (Local Development)
 
-- Java 21
-- Node.js 20+
-- PostgreSQL 16 (or Docker)
-- Docker and Docker Compose (for deployment)
+### Prerequisites
+- **Java 21** and **Maven**
+- **Node.js 20+** and **pnpm**
+- **PostgreSQL 16+**
 
-## Build plan (Mode 1)
+### 1. Database Setup
+Create a PostgreSQL database named `LabLedger`, then run [backend/database/LabLedger.sql](backend/database/LabLedger.sql) against it.
 
-| Month | Focus |
-|---|---|
-| 1 | Interviews with teachers, assistants, and students; real data collection; schema design; scope freeze |
-| 2 | Auth and roles, admin tools and Excel import, assistant flow (attendance, session, marks, audit log) |
-| 3 | Teacher dashboard, student portal, manuals, notices, Excel export, PWA |
-| 4 | Pilot with one real class or lab, fixes, HOD presentation with measured results |
+*(For an existing database created before `experiment_id` was added to `lab_session`, run `backend/database/add-lab-session-experiment-id.sql`.)*
 
-**First milestone:** one vertical slice, where an assistant takes attendance and the student sees it, proving the whole stack end to end.
+### 2. Backend Environment Variables
+Create `backend/.env` (never commit real secrets):
 
-Mode 2 starts after this pilot (see the Mode 2 build plan).
+```properties
+DB_USERNAME=postgres
+DB_PASSWORD=<YOUR_LOCAL_DB_PASSWORD>
+JWT_SECRET=<YOUR_RANDOM_32+_CHAR_SECRET>
+HOD_USERNAME=<YOUR_HOD_USERNAME>
+HOD_EMAIL=<YOUR_HOD_EMAIL>
+HOD_PASSWORD=<STRONG_PASSWORD_MIN_8_CHARS>
+# Optional:
+HOD_DOB=2000-01-01
+```
 
-## Contributing
+### 3. Run Backend & Frontend
+In PowerShell (two separate terminals):
 
-- Branch from `main`, open a pull request for every change.
-- Any code touching auth, marks, audit, slots, or file access must be reviewed by a second person.
-- Schema changes go through Flyway migrations only. Never edit the database by hand.
+```powershell
+# Terminal 1 — Backend (http://localhost:8080)
+mvn -f backend/pom.xml spring-boot:run
+```
+
+```powershell
+# Terminal 2 — Frontend (http://localhost:8443, proxies /api to :8080)
+pnpm --dir frontend install
+pnpm --dir frontend run dev
+```
+
+*(Swagger UI is available locally at `http://localhost:8080/swagger-ui.html` and disabled when `SPRING_PROFILES_ACTIVE=prod`.)*
+
+### 4. Run Tests & Production Build
+
+```powershell
+# Backend tests (122 tests)
+mvn -f backend/pom.xml test
+
+# Frontend type-check & build
+pnpm --dir frontend exec tsc --noEmit
+pnpm --dir frontend run build
+```
+
+---
+
+## Deployment Overview
+
+- **Database (Supabase):** Run `backend/database/LabLedger.sql` in the SQL Editor and connect via the IPv4 **Session pooler** (`port 5432`, DB `postgres`, user `postgres.<PROJECT_REF>`). Enable RLS on tables if desired (`postgres` role used by Spring Boot bypasses RLS).
+- **Backend (Render):** Deploy as a **Docker** web service using `backend/Dockerfile` with `SPRING_PROFILES_ACTIVE=prod`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `APP_ALLOWED_ORIGINS` (exact frontend origin, no trailing slash), and `HOD_USERNAME` / `HOD_EMAIL` / `HOD_PASSWORD`.
+- **Frontend (Vercel):** Set Root Directory to `frontend`, Build Command to `pnpm run build`, Output Directory to `dist`, and `VITE_API_BASE_URL` to your Render backend URL.
+  - Note: [frontend/src/assets/.gitattributes](frontend/src/assets/.gitattributes) opts logo PNGs out of Git LFS so Vercel serves real image files without LFS hydration.
+
+---
+
+## Next Improvements
+
+- PostgreSQL sequence for `student.roll_no` generation (avoiding concurrent `count() + 1` collisions)
+- Public `GET /api/health` endpoint for uptime monitoring / keeping Render warm
+- Login rate limiting & removing `--enable-preview` compiler flag if unused
+- Excel import/export workflows
+
+### Planned: Notifications
+
+- **In-app notifications (MVP):** Add a `notification` table (`user_id`, `type`, `title`, `body`, `ref_type`, `ref_id`, `read_at`, `created_at`) scoped strictly to the authenticated user. Trigger notifications transactionally on session, attendance, and marks events, expose `/api/notifications` endpoints (`list`, `unread-count`, `mark read`, `mark all read`), and display a bell icon + drawer in the dashboard header with visibility-aware polling (every 30–60s).
+- **Web Push (optional):** Service worker + `manifest.json` on Vercel, VAPID keys in Render env vars, and a `push_subscription` table to alert users asynchronously even when the app is closed.
+- **Email alerts (optional):** Send transactional emails (e.g., via Resend or Brevo HTTP API) asynchronously to `users.email` for critical events like account creation or marks updates.
+
+---
 
 ## License
 
