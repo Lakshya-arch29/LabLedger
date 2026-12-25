@@ -227,11 +227,27 @@ export interface LabSessionItem {
   subjectId: number
   subjectCode: string
   subjectName: string
+  experimentId?: number | null
+  experimentNo?: number | null
+  experimentTitle?: string | null
   sessionDate: string
   startTime: string
   endTime: string
   version?: number
   message?: string
+}
+
+export interface ProfessorExperimentStatusItem {
+  id: number
+  subjectId: number
+  subjectCode: string
+  subjectName: string
+  expNo: number
+  title: string
+  maxMarks: number
+  version?: number
+  status: 'DONE' | 'REMAINING'
+  gradedCount: number
 }
 
 export interface ExperimentItem {
@@ -421,6 +437,7 @@ export const api = {
     lab_name?: string
     batch_name: string
     subject_name: string
+    experimentId?: number | null
     sessionDate: string
     startTime: string
     endTime: string
@@ -432,6 +449,7 @@ export const api = {
       lab_name?: string
       batch_name: string
       subject_name: string
+      experimentId?: number | null
       sessionDate: string
       startTime: string
       endTime: string
@@ -441,6 +459,13 @@ export const api = {
   deleteSession: (id: number) => request<void>(`/api/sessions/${id}`, { method: 'DELETE' }),
   getStudentSessions: (rollNo: string) =>
     request<LabSessionItem[]>(`/api/students/${encodeURIComponent(rollNo)}/sessions`),
+
+  // Professor self views
+  getMyProfessorSubjects: () => request<ProfessorSubjectItem[]>('/api/professor/me/subjects'),
+  getMyProfessorExperimentStatus: (subjectName: string) =>
+    request<ProfessorExperimentStatusItem[]>(
+      `/api/professor/me/subjects/${encodeURIComponent(subjectName)}/experiments/status`,
+    ),
 
   // Attendance
   getSessionRoster: (sessionId: number) => request<SessionRosterResponse>(`/api/sessions/${sessionId}/roster`),

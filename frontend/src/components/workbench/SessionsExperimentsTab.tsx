@@ -40,6 +40,8 @@ export default function SessionsExperimentsTab({ session, onSuccess, onError }: 
   const [labName, setLabName] = useState('')
   const [batchName, setBatchName] = useState('')
   const [subjectName, setSubjectName] = useState('')
+  const [sessionExperimentId, setSessionExperimentId] = useState('')
+  const [sessionExperiments, setSessionExperiments] = useState<ExperimentItem[]>([])
   const [sessionDate, setSessionDate] = useState(todayIso)
   const [startTime, setStartTime] = useState('10:00:00')
   const [endTime, setEndTime] = useState('12:00:00')
@@ -89,6 +91,25 @@ export default function SessionsExperimentsTab({ session, onSuccess, onError }: 
     api.getExperiments(expSubject.trim()).then(setExperiments).catch(() => setExperiments([]))
   }, [expSubject])
 
+  useEffect(() => {
+    if (!subjectName.trim()) {
+      setSessionExperiments([])
+      return
+    }
+    api
+      .getExperiments(subjectName.trim())
+      .then((list) => {
+        setSessionExperiments(list)
+        setSessionExperimentId((prev) =>
+          prev && list.some((exp) => String(exp.id) === prev) ? prev : '',
+        )
+      })
+      .catch(() => {
+        setSessionExperiments([])
+        setSessionExperimentId('')
+      })
+  }, [subjectName])
+
   async function fetchFilteredSessions() {
     try {
       const list = await api.getSessions({
@@ -104,6 +125,7 @@ export default function SessionsExperimentsTab({ session, onSuccess, onError }: 
   function resetSessionForm() {
     setEditingSessionId(null)
     setEditingSessionVersion(undefined)
+    setSessionExperimentId('')
     setStartTime('10:00:00')
     setEndTime('12:00:00')
   }
@@ -115,6 +137,7 @@ export default function SessionsExperimentsTab({ session, onSuccess, onError }: 
       ...(labName ? { lab_name: labName } : {}),
       batch_name: batchName,
       subject_name: subjectName,
+      experimentId: sessionExperimentId ? Number(sessionExperimentId) : null,
       sessionDate,
       startTime: startTime.length === 5 ? `${startTime}:00` : startTime,
       endTime: endTime.length === 5 ? `${endTime}:00` : endTime,
@@ -145,6 +168,7 @@ export default function SessionsExperimentsTab({ session, onSuccess, onError }: 
     setLabName(s.labName)
     setBatchName(s.batchName)
     setSubjectName(s.subjectCode)
+    setSessionExperimentId(s.experimentId != null ? String(s.experimentId) : '')
     setSessionDate(s.sessionDate)
     setStartTime(s.startTime)
     setEndTime(s.endTime)
@@ -251,11 +275,34 @@ export default function SessionsExperimentsTab({ session, onSuccess, onError }: 
             </select>
           </Field>
           <Field label="Subject">
-            <select className={inputCls} value={subjectName} onChange={(e) => setSubjectName(e.target.value)} required>
+            <select
+              className={inputCls}
+              value={subjectName}
+              onChange={(e) => {
+                setSubjectName(e.target.value)
+                setSessionExperimentId('')
+              }}
+              required
+            >
               <option value="">Select subject</option>
               {subjects.map((s) => (
                 <option key={s.code} value={s.code}>
                   {s.code} — {s.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Experiment (optional)">
+            <select
+              className={inputCls}
+              value={sessionExperimentId}
+              onChange={(e) => setSessionExperimentId(e.target.value)}
+              disabled={!subjectName}
+            >
+              <option value="">None selected</option>
+              {sessionExperiments.map((exp) => (
+                <option key={exp.id} value={exp.id}>
+                  Exp {exp.expNo}: {exp.title}
                 </option>
               ))}
             </select>
@@ -335,6 +382,7 @@ export default function SessionsExperimentsTab({ session, onSuccess, onError }: 
                 <th className="px-3 py-2">Lab</th>
                 <th className="px-3 py-2">Batch</th>
                 <th className="px-3 py-2">Subject</th>
+                <th className="px-3 py-2">Experiment</th>
                 <th className="px-3 py-2">Professor</th>
                 <th className="px-3 py-2 text-right">Actions</th>
               </tr>
@@ -350,6 +398,9 @@ export default function SessionsExperimentsTab({ session, onSuccess, onError }: 
                   <td className="px-3 py-2">{s.labName}</td>
                   <td className="px-3 py-2 font-mono text-[12px]">{s.batchName}</td>
                   <td className="px-3 py-2">{s.subjectCode}</td>
+                  <td className="px-3 py-2 text-[12px] text-ink-muted">
+                    {s.experimentNo != null ? `Exp ${s.experimentNo}: ${s.experimentTitle || ''}` : '—'}
+                  </td>
                   <td className="px-3 py-2">{s.professorName}</td>
                   <td className="px-3 py-2 text-right space-x-3">
                     {canManageSessions && (
@@ -375,7 +426,7 @@ export default function SessionsExperimentsTab({ session, onSuccess, onError }: 
               ))}
               {sessions.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-3 py-4 text-center text-ink-faint">
+                  <td colSpan={9} className="px-3 py-4 text-center text-ink-faint">
                     No sessions found.
                   </td>
                 </tr>
