@@ -5,6 +5,7 @@ import com.labledger.dto.EnterMarkRequestDto;
 import com.labledger.dto.ExperimentResponseDto;
 import com.labledger.dto.MarkResponseDto;
 import com.labledger.dto.MarksAuditLogResponseDto;
+import com.labledger.dto.StudentExperimentMarkOverviewDto;
 import com.labledger.service.MarksService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -54,6 +55,14 @@ public class MarksController {
             @PathVariable String rollNo,
             @RequestParam(required = false) String subjectName) {
         return ResponseEntity.ok(marksService.getStudentMarks(rollNo, subjectName));
+    }
+
+    @GetMapping("/students/{rollNo}/marks/overview")
+    @PreAuthorize("hasAnyRole('HOD', 'PROFESSOR', 'LAB_ASSISTANT') or (hasRole('STUDENT') and @authz.isSelfStudent(#rollNo, authentication))")
+    public ResponseEntity<List<StudentExperimentMarkOverviewDto>> getStudentMarksOverview(
+            @PathVariable String rollNo,
+            @RequestParam String subjectName) {
+        return ResponseEntity.ok(marksService.getStudentMarksOverview(rollNo, subjectName));
     }
 
     @GetMapping("/experiments/{id}/marks")

@@ -153,4 +153,24 @@ public interface LabSessionRepository extends JpaRepository<LabSession, Long>, L
         List<com.labledger.entity.Experiment> findDistinctExperimentsByProfessorSubjectId(
                         @Param("professorSubjectId") Long professorSubjectId);
 
+        @Query("""
+                        SELECT ls.experiment.id, MIN(ls.sessionDate)
+                        FROM LabSession ls
+                        WHERE ls.batch.id = :batchId
+                          AND ls.professorSubject.subject.id = :subjectId
+                          AND ls.experiment IS NOT NULL
+                        GROUP BY ls.experiment.id
+                        """)
+        List<Object[]> findEarliestSessionDatesByBatchAndSubject(@Param("batchId") Long batchId,
+                        @Param("subjectId") Long subjectId);
+
+        @Query("""
+                        SELECT MIN(ls.sessionDate)
+                        FROM LabSession ls
+                        WHERE ls.batch.id = :batchId
+                          AND ls.experiment.id = :experimentId
+                        """)
+        LocalDate findEarliestSessionDateForBatchAndExperiment(@Param("batchId") Long batchId,
+                        @Param("experimentId") Long experimentId);
+
 }

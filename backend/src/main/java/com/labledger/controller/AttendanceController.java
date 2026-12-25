@@ -1,5 +1,6 @@
 package com.labledger.controller;
 
+import com.labledger.dto.AttendanceCalendarDayDto;
 import com.labledger.dto.BatchAttendanceSummaryResponseDto;
 import com.labledger.dto.MarkAttendanceRequestDto;
 import com.labledger.dto.SessionAttendanceResponseDto;
@@ -18,6 +19,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api")
@@ -64,6 +67,15 @@ public class AttendanceController {
             @PathVariable String rollNo,
             @RequestParam(required = false) String subjectName) {
         return ResponseEntity.ok(attendanceService.getStudentAttendance(rollNo, subjectName));
+    }
+
+    @GetMapping("/students/{rollNo}/attendance/calendar")
+    @PreAuthorize("hasAnyRole('HOD', 'PROFESSOR', 'LAB_ASSISTANT') or (hasRole('STUDENT') and @authz.isSelfStudent(#rollNo, authentication))")
+    public ResponseEntity<List<AttendanceCalendarDayDto>> getStudentAttendanceCalendar(
+            @PathVariable String rollNo,
+            @RequestParam String subjectName,
+            @RequestParam String month) {
+        return ResponseEntity.ok(attendanceService.getStudentAttendanceCalendar(rollNo, subjectName, month));
     }
 
     @GetMapping("/batches/{id}/attendance")

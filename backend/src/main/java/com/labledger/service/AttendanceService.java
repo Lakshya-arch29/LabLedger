@@ -1,5 +1,6 @@
 package com.labledger.service;
 
+import com.labledger.dto.AttendanceCalendarDayDto;
 import com.labledger.dto.AttendanceEntryRequestDto;
 import com.labledger.dto.AttendanceRecordDto;
 import com.labledger.dto.BatchAttendanceSummaryResponseDto;
@@ -21,6 +22,7 @@ import com.labledger.entity.subject;
 import com.labledger.exception.DuplicateResourceException;
 import com.labledger.exception.InvalidRequestException;
 import com.labledger.exception.ResourceNotFoundException;
+import com.labledger.exception.SessionModificationNotAllowedException;
 import com.labledger.repository.AttendanceRepository;
 import com.labledger.repository.BatchRepository;
 import com.labledger.repository.LabAssistantRepository;
@@ -31,6 +33,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -94,6 +99,7 @@ public class AttendanceService {
     @Transactional
     public SessionAttendanceResponseDto submitAttendance(Long sessionId, MarkAttendanceRequestDto dto) {
         LabSession session = findSessionOrThrow(sessionId);
+        ensureSessionNotInFuture(session);
 
         if (attendanceRepository.existsByLabSessionId(sessionId)) {
             throw new DuplicateResourceException(
@@ -154,6 +160,7 @@ public class AttendanceService {
     @Transactional
     public SessionAttendanceResponseDto updateAttendance(Long sessionId, MarkAttendanceRequestDto dto) {
         LabSession session = findSessionOrThrow(sessionId);
+        ensureSessionNotInFuture(session);
         List<Attendance> existing = attendanceRepository.findByLabSessionIdWithDetails(sessionId);
         if (existing.isEmpty()) {
             throw new ResourceNotFoundException(
@@ -374,6 +381,53 @@ public class AttendanceService {
                 .absentCount(recordDtos.size() - presentCount)
                 .records(recordDtos)
                 .build();
+    }
+
+    @Transactional(readOnly = true)
+    public List<AttendanceCalendarDayDto> getStudentAttendanceCalendar(String rollNo,
+                                                                       String subjectName,
+                                                                       String month) {
+        String normalizedRollNo = rollNo.trim();
+        student foundStudent = studentRepository.findByRollNoWithDetails(normalizedRollNo)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Student with Roll No. " + normalizedRollNo + " does not exist"
+                ));
+
+        subject subj = experimentService.resolveSubjectByNameWithCodeFallback(subjectName);
+        YearMonth ym = parseYearMonth(month);
+        LocalDate start = ym.atDay(1);
+        LocalDate end = ym.atEndOfMonth();
+
+        return attendanceRepository
+                .findByStudentIdAndSubjectIdAndDateRange(foundStudent.getId(), subj.getId(), start, end)
+                .stream()
+                .map(a -> AttendanceCalendarDayDto.builder()
+                        .sessionId(a.getLabSession().getId())
+                        .date(a.getLabSession().getSessionDate())
+                        .startTime(a.getLabSession().getStartTime())
+                        .endTime(a.getLabSession().getEndTime())
+                        .status(a.getStatus())
+                        .build())
+                .toList();
+    }
+
+    private void ensureSessionNotInFuture(LabSession session) {
+        if (session.getSessionDate().isAfter(LocalDate.now())) {
+            throw new SessionModificationNotAllowedException(
+                    "Cannot mark or update attendance for future session scheduled on " + session.getSessionDate()
+            );
+        }
+    }
+
+    private YearMonth parseYearMonth(String month) {
+        if (month == null || month.isBlank()) {
+            throw new InvalidRequestException("month is required in YYYY-MM format");
+        }
+        try {
+            return YearMonth.parse(month.trim());
+        } catch (DateTimeParseException ex) {
+            throw new InvalidRequestException("Invalid month format '" + month + "'. Use YYYY-MM.");
+        }
     }
 
     private double calculatePercentage(int present, int total) {

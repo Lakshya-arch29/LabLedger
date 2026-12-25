@@ -6,6 +6,7 @@ import com.labledger.dto.EnterMarkRequestDto;
 import com.labledger.dto.ExperimentResponseDto;
 import com.labledger.dto.MarkResponseDto;
 import com.labledger.dto.MarksAuditLogResponseDto;
+import com.labledger.dto.StudentExperimentMarkOverviewDto;
 import com.labledger.entity.Batch;
 import com.labledger.entity.Experiment;
 import com.labledger.entity.LabAssistant;
@@ -16,6 +17,7 @@ import com.labledger.entity.subject;
 import com.labledger.exception.DuplicateResourceException;
 import com.labledger.exception.InvalidRequestException;
 import com.labledger.exception.ResourceNotFoundException;
+import com.labledger.exception.SessionModificationNotAllowedException;
 import com.labledger.repository.BatchRepository;
 import com.labledger.repository.ExperimentRepository;
 import com.labledger.repository.LabAssistantRepository;
@@ -28,6 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -75,6 +78,7 @@ public class MarksService {
         student foundStudent = findStudentByRollNoOrThrow(rollNo);
         LabAssistant assistant = resolveAssistant(dto.getStaffId());
         assertAssistantAssignedToBatchSubject(foundStudent.getBatch(), experiment.getSubject(), assistant);
+        ensureExperimentSessionNotInFuture(foundStudent.getBatch(), experiment);
        
         Optional<Marks> existingOpt = marksRepository.findByStudentIdAndExperimentIdWithDetails(
                 foundStudent.getId(), experiment.getId()
@@ -152,6 +156,7 @@ public class MarksService {
             }
             if (verifiedBatchIds.add(s.getBatch().getId())) {
                 assertAssistantAssignedToBatchSubject(s.getBatch(), experiment.getSubject(), assistant);
+                ensureExperimentSessionNotInFuture(s.getBatch(), experiment);
             }
             studentIds.add(s.getId());
         }
@@ -305,6 +310,83 @@ public class MarksService {
         if (marksObtained < 0 || marksObtained > maxMarks) {
             throw new InvalidRequestException(
                     "Marks obtained (" + marksObtained + ") must be between 0 and max_marks (" + maxMarks + ")"
+            );
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public List<StudentExperimentMarkOverviewDto> getStudentMarksOverview(String rollNo, String subjectName) {
+        student foundStudent = findStudentByRollNoOrThrow(rollNo);
+        subject subj = experimentService.resolveSubjectByNameWithCodeFallback(subjectName);
+        Long batchId = foundStudent.getBatch().getId();
+
+        List<Experiment> experiments = experimentRepository.findBySubjectIdWithDetails(subj.getId());
+
+        Map<Long, Marks> studentMarksByExp = new HashMap<>();
+        for (Marks m : marksRepository.findByStudentIdAndSubjectIdWithDetails(foundStudent.getId(), subj.getId())) {
+            studentMarksByExp.put(m.getExperiment().getId(), m);
+        }
+
+        Map<Long, long[]> batchCounts = new HashMap<>();
+        Map<Long, Double> batchAvgs = new HashMap<>();
+        for (Object[] row : marksRepository.findBatchMarksSummaryForSubject(subj.getId(), batchId)) {
+            Long expId = (Long) row[0];
+            long count = ((Number) row[1]).longValue();
+            Double avg = row[2] != null ? Math.round(((Number) row[2]).doubleValue() * 10.0) / 10.0 : null;
+            batchCounts.put(expId, new long[]{count});
+            batchAvgs.put(expId, avg);
+        }
+
+        Map<Long, LocalDate> scheduledByExp = new HashMap<>();
+        for (Object[] row : labSessionRepository.findEarliestSessionDatesByBatchAndSubject(batchId, subj.getId())) {
+            scheduledByExp.put((Long) row[0], (LocalDate) row[1]);
+        }
+
+        return experiments.stream().map(exp -> {
+            Marks mark = studentMarksByExp.get(exp.getId());
+            long gradedCount = batchCounts.containsKey(exp.getId()) ? batchCounts.get(exp.getId())[0] : 0L;
+            Double batchAvg = batchAvgs.get(exp.getId());
+            LocalDate scheduledDate = scheduledByExp.get(exp.getId());
+
+            String standing = null;
+            if (mark != null) {
+                if (batchAvg == null) {
+                    standing = "ON_TRACK";
+                } else if (mark.getMarksObtained() > batchAvg) {
+                    standing = "AHEAD";
+                } else if (mark.getMarksObtained() < batchAvg) {
+                    standing = "BEHIND";
+                } else {
+                    standing = "ON_TRACK";
+                }
+            } else if (gradedCount > 0) {
+                standing = "BEHIND";
+            }
+
+            return StudentExperimentMarkOverviewDto.builder()
+                    .experimentId(exp.getId())
+                    .expNo(exp.getExpNo())
+                    .title(exp.getTitle())
+                    .maxMarks(exp.getMaxMarks())
+                    .marksId(mark != null ? mark.getId() : null)
+                    .marksObtained(mark != null ? mark.getMarksObtained() : null)
+                    .version(mark != null ? mark.getVersion() : null)
+                    .scheduledDate(scheduledDate)
+                    .batchGradedCount(gradedCount)
+                    .batchAverage(batchAvg)
+                    .standing(standing)
+                    .build();
+        }).toList();
+    }
+
+    private void ensureExperimentSessionNotInFuture(Batch batch, Experiment experiment) {
+        LocalDate earliestDate = labSessionRepository.findEarliestSessionDateForBatchAndExperiment(
+                batch.getId(), experiment.getId()
+        );
+        if (earliestDate != null && earliestDate.isAfter(LocalDate.now())) {
+            throw new SessionModificationNotAllowedException(
+                    "Cannot enter or update marks for experiment " + experiment.getExpNo()
+                            + " before its session date (" + earliestDate + ")"
             );
         }
     }

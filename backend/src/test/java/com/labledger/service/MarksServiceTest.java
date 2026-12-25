@@ -6,6 +6,7 @@ import com.labledger.dto.EnterMarkRequestDto;
 import com.labledger.dto.ExperimentResponseDto;
 import com.labledger.dto.MarkResponseDto;
 import com.labledger.dto.MarksAuditLogResponseDto;
+import com.labledger.dto.StudentExperimentMarkOverviewDto;
 import com.labledger.entity.Batch;
 import com.labledger.entity.Experiment;
 import com.labledger.entity.LabAssistant;
@@ -16,6 +17,7 @@ import com.labledger.entity.subject;
 import com.labledger.exception.DuplicateResourceException;
 import com.labledger.exception.InvalidRequestException;
 import com.labledger.exception.ResourceNotFoundException;
+import com.labledger.exception.SessionModificationNotAllowedException;
 import com.labledger.repository.BatchRepository;
 import com.labledger.repository.ExperimentRepository;
 import com.labledger.repository.LabAssistantRepository;
@@ -437,5 +439,70 @@ class MarksServiceTest {
         List<ExperimentResponseDto> result = marksService.getRemainingExperiments("23101", null);
         assertTrue(result.isEmpty());
         verify(experimentRepository).findRemainingByStudentId(100L, 2L);
+    }
+
+    @Test
+    void enterOrUpdateMark_throwsSessionModificationNotAllowed_whenFutureSession() {
+        EnterMarkRequestDto dto = new EnterMarkRequestDto((short) 15, "LA-101");
+        when(experimentRepository.findByIdWithDetails(10L)).thenReturn(Optional.of(experiment));
+        when(studentRepository.findByRollNoWithDetails("23101")).thenReturn(Optional.of(student1));
+        when(labAssistantRepository.findBystaffId("LA-101")).thenReturn(assistant);
+        when(labSessionRepository.existsForBatchSubjectAndAssistant(2L, 1L, 5L)).thenReturn(true);
+        when(labSessionRepository.findEarliestSessionDateForBatchAndExperiment(2L, 10L))
+                .thenReturn(java.time.LocalDate.now().plusDays(2));
+
+        assertThrows(SessionModificationNotAllowedException.class,
+                () -> marksService.enterOrUpdateMark(10L, "23101", dto));
+        verify(marksRepository, never()).save(any());
+    }
+
+    @Test
+    void getStudentMarksOverview_returnsStandingAndScheduledDateAndNullWhenUnscheduled() {
+        Experiment exp2 = new Experiment();
+        exp2.setId(11L);
+        exp2.setSubject(subj);
+        exp2.setExpNo((short) 2);
+        exp2.setTitle("SQL Joins");
+        exp2.setMaxMarks((short) 20);
+
+        Experiment exp3 = new Experiment();
+        exp3.setId(12L);
+        exp3.setSubject(subj);
+        exp3.setExpNo((short) 3);
+        exp3.setTitle("Deadlocks");
+        exp3.setMaxMarks((short) 20);
+
+        Marks m1 = new Marks();
+        m1.setId(500L);
+        m1.setStudent(student1);
+        m1.setExperiment(experiment);
+        m1.setMarksObtained((short) 19);
+        m1.setVersion(0L);
+
+        java.time.LocalDate schedDate = java.time.LocalDate.now().plusDays(3);
+
+        when(studentRepository.findByRollNoWithDetails("23101")).thenReturn(Optional.of(student1));
+        when(experimentService.resolveSubjectByNameWithCodeFallback("DBMS")).thenReturn(subj);
+        when(experimentRepository.findBySubjectIdWithDetails(1L)).thenReturn(List.of(experiment, exp2, exp3));
+        when(marksRepository.findByStudentIdAndSubjectIdWithDetails(100L, 1L)).thenReturn(List.of(m1));
+        when(marksRepository.findBatchMarksSummaryForSubject(1L, 2L))
+                .thenReturn(java.util.Collections.singletonList(new Object[]{10L, 2L, 17.0}));
+        when(labSessionRepository.findEarliestSessionDatesByBatchAndSubject(2L, 1L))
+                .thenReturn(java.util.Collections.singletonList(new Object[]{11L, schedDate}));
+
+        List<StudentExperimentMarkOverviewDto> res = marksService.getStudentMarksOverview("23101", "DBMS");
+
+        assertEquals(3, res.size());
+        assertEquals("AHEAD", res.get(0).getStanding());
+        assertEquals((short) 19, res.get(0).getMarksObtained());
+        assertEquals(17.0, res.get(0).getBatchAverage());
+
+        assertNull(res.get(1).getMarksObtained());
+        assertEquals(schedDate, res.get(1).getScheduledDate());
+        assertNull(res.get(1).getStanding());
+
+        assertNull(res.get(2).getMarksObtained());
+        assertNull(res.get(2).getScheduledDate());
+        assertNull(res.get(2).getStanding());
     }
 }

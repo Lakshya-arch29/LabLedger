@@ -1,5 +1,6 @@
 package com.labledger.service;
 
+import com.labledger.dto.AttendanceCalendarDayDto;
 import com.labledger.dto.AttendanceEntryRequestDto;
 import com.labledger.dto.BatchAttendanceSummaryResponseDto;
 import com.labledger.dto.MarkAttendanceRequestDto;
@@ -19,6 +20,7 @@ import com.labledger.entity.subject;
 import com.labledger.exception.DuplicateResourceException;
 import com.labledger.exception.InvalidRequestException;
 import com.labledger.exception.ResourceNotFoundException;
+import com.labledger.exception.SessionModificationNotAllowedException;
 import com.labledger.repository.AttendanceRepository;
 import com.labledger.repository.BatchRepository;
 import com.labledger.repository.LabAssistantRepository;
@@ -300,5 +302,49 @@ class AttendanceServiceTest {
         assertEquals(2, res.getStudents().size());
         assertEquals(100.0, res.getStudents().get(0).getPercentage());
         assertEquals(0.0, res.getStudents().get(1).getPercentage());
+    }
+
+    @Test
+    void submitAttendance_throwsSessionModificationNotAllowed_whenFutureDate() {
+        session.setSessionDate(java.time.LocalDate.now().plusDays(1));
+        MarkAttendanceRequestDto dto = new MarkAttendanceRequestDto(
+                "LA-101",
+                List.of(new AttendanceEntryRequestDto("1", AttendanceEnum.PRESENT)));
+        when(labSessionRepository.findByIdWithDetails(100L)).thenReturn(Optional.of(session));
+
+        assertThrows(SessionModificationNotAllowedException.class,
+                () -> attendanceService.submitAttendance(100L, dto));
+        verify(attendanceRepository, never()).saveAll(anyList());
+    }
+
+    @Test
+    void getStudentAttendanceCalendar_returnsDaysInMonth() {
+        java.time.LocalDate d1 = java.time.LocalDate.of(2026, 12, 10);
+        session.setSessionDate(d1);
+        Attendance a1 = new Attendance();
+        a1.setLabSession(session);
+        a1.setStudent(student1);
+        a1.setStatus(AttendanceEnum.ABSENT);
+
+        when(studentRepository.findByRollNoWithDetails("1")).thenReturn(Optional.of(student1));
+        when(experimentService.resolveSubjectByNameWithCodeFallback("DBMS")).thenReturn(subj);
+        when(attendanceRepository.findByStudentIdAndSubjectIdAndDateRange(
+                101L, 50L, java.time.LocalDate.of(2026, 12, 1), java.time.LocalDate.of(2026, 12, 31)))
+                .thenReturn(List.of(a1));
+
+        List<AttendanceCalendarDayDto> res = attendanceService.getStudentAttendanceCalendar("1", "DBMS", "2026-12");
+
+        assertEquals(1, res.size());
+        assertEquals(d1, res.get(0).getDate());
+        assertEquals(AttendanceEnum.ABSENT, res.get(0).getStatus());
+    }
+
+    @Test
+    void getStudentAttendanceCalendar_throwsInvalidRequest_whenMonthBad() {
+        when(studentRepository.findByRollNoWithDetails("1")).thenReturn(Optional.of(student1));
+        when(experimentService.resolveSubjectByNameWithCodeFallback("DBMS")).thenReturn(subj);
+
+        assertThrows(InvalidRequestException.class,
+                () -> attendanceService.getStudentAttendanceCalendar("1", "DBMS", "12-2026"));
     }
 }
