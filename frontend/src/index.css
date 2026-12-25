@@ -1,58 +1,60 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 @import 'tailwindcss';
 
-:root {
-  --ll-canvas: #F2EFE9;
-  --ll-paper: #FAF8F4;
-  --ll-well: #ECE7DD;
-  --ll-hover: #E6E0D4;
-  --ll-rule: #DDD6C9;
-  --ll-rule-strong: #C4BBA9;
-  --ll-ink: #1A1E1F;
-  --ll-ink-muted: #596062;
-  --ll-ink-faint: #8A9091;
-  --ll-accent: #22453E;
-  --ll-accent-hover: #18342E;
-  --ll-accent-fg: #F8F6F1;
-  --ll-accent-soft: #E5EDE9;
-  --ll-oxide: #8E3D32;
-  --ll-oxide-soft: #F4E9E6;
-  --ll-good: #3D7A54;
-  --ll-warn: #B5742A;
-  --ll-bad: #A9463A;
-  --ll-logo-a: #3E7294;
-  --ll-logo-b: #574C96;
-  --ll-page-grid: rgba(26, 30, 31, 0.035);
+/* Finalized Black + Electric Orange Obsidian Palette */
+:root,
+[data-theme='dark'] {
+  --ll-canvas: #09090B;
+  --ll-paper: #111115;
+  --ll-well: #19191F;
+  --ll-hover: #22222B;
+  --ll-rule: #262630;
+  --ll-rule-strong: #3A3A47;
+  --ll-ink: #FAFAFC;
+  --ll-ink-muted: #A1A1B2;
+  --ll-ink-faint: #7C7C8E;
+  --ll-accent: #F97316;
+  --ll-accent-hover: #FB923C;
+  --ll-accent-fg: #09090B;
+  --ll-accent-soft: rgba(249, 115, 22, 0.14);
+  --ll-oxide: #F87171;
+  --ll-oxide-soft: rgba(248, 113, 113, 0.14);
+  --ll-good: #34D399;
+  --ll-warn: #FBBF24;
+  --ll-bad: #F87171;
+  --ll-logo-a: #67C8F5;
+  --ll-logo-b: #8E7BFF;
+  --ll-page-grid: rgba(255, 255, 255, 0.028);
 }
 
-[data-theme='dark'] {
-  --ll-canvas: #121415;
-  --ll-paper: #181B1D;
-  --ll-well: #202427;
-  --ll-hover: #262B2E;
-  --ll-rule: #2A2F33;
-  --ll-rule-strong: #3C4348;
-  --ll-ink: #ECE8E0;
-  --ll-ink-muted: #9FA6A8;
-  --ll-ink-faint: #6D7477;
-  --ll-accent: #7FA79B;
-  --ll-accent-hover: #92B8AC;
-  --ll-accent-fg: #111615;
-  --ll-accent-soft: #1D2B27;
-  --ll-oxide: #D67C70;
-  --ll-oxide-soft: #2B1D1B;
-  --ll-good: #6FAE84;
-  --ll-warn: #D6A05C;
-  --ll-bad: #D9776A;
-  --ll-logo-a: #86B0CC;
-  --ll-logo-b: #9C95D4;
-  --ll-page-grid: rgba(236, 232, 224, 0.03);
+[data-theme='light'] {
+  --ll-canvas: #F5F5F7;
+  --ll-paper: #FFFFFF;
+  --ll-well: #ECECF0;
+  --ll-hover: #E2E2E8;
+  --ll-rule: #DCDCE4;
+  --ll-rule-strong: #C4C4D0;
+  --ll-ink: #0F0F13;
+  --ll-ink-muted: #52525E;
+  --ll-ink-faint: #767686;
+  --ll-accent: #EA580C;
+  --ll-accent-hover: #C2410C;
+  --ll-accent-fg: #FFFFFF;
+  --ll-accent-soft: rgba(234, 88, 12, 0.1);
+  --ll-oxide: #DC2626;
+  --ll-oxide-soft: rgba(220, 38, 38, 0.1);
+  --ll-good: #059669;
+  --ll-warn: #D97706;
+  --ll-bad: #DC2626;
+  --ll-logo-a: #2E9FD6;
+  --ll-logo-b: #5B45BD;
+  --ll-page-grid: rgba(15, 15, 19, 0.032);
 }
 
 @theme inline {
-  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
-  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 
   --color-canvas: var(--ll-canvas);
   --color-paper: var(--ll-paper);
@@ -87,13 +89,17 @@
     background-color: var(--ll-canvas);
     color: var(--ll-ink);
     min-height: 100vh;
-    transition: background-color 200ms ease, color 200ms ease;
+    transition: background-color 200ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   ::selection {
-    background-color: color-mix(in srgb, var(--ll-accent) 22%, transparent);
+    background-color: color-mix(in srgb, var(--ll-accent) 28%, transparent);
     color: var(--ll-ink);
   }
+}
+
+.font-mono {
+  font-variant-numeric: tabular-nums;
 }
 
 @layer components {
@@ -101,34 +107,57 @@
     background-image:
       linear-gradient(var(--ll-page-grid) 1px, transparent 1px),
       linear-gradient(90deg, var(--ll-page-grid) 1px, transparent 1px);
-    background-size: 28px 28px;
-    background-position: -1px -1px;
+    background-size: 32px 32px;
   }
 
   .reveal {
-    animation: reveal 0.32s ease both;
+    animation: reveal 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  .drawer-in {
-    animation: drawer-in 0.28s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  .day-square {
+    transition: transform 200ms cubic-bezier(0.34, 1.45, 0.64, 1),
+      border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .day-square:hover {
+    transform: translateY(-4px) scale(1.012);
+    border-color: color-mix(in srgb, var(--ll-accent) 52%, transparent);
+  }
+  .day-square:active {
+    transform: scale(0.985);
+  }
+
+  .subj-tile {
+    transition: transform 180ms cubic-bezier(0.34, 1.45, 0.64, 1),
+      border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .subj-tile:hover {
+    transform: translateY(-2px);
   }
 }
 
-@keyframes drawer-in {
-  from {
-    transform: translateX(24px);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
+/* Native View Transition morph for Schedule squares */
+::view-transition-group(root) {
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-group(sess-morph) {
+  animation-duration: 360ms;
+  animation-timing-function: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+::view-transition-old(sess-morph),
+::view-transition-new(sess-morph) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: 16px;
+  overflow: hidden;
 }
 
 @keyframes reveal {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px) scale(0.99);
   }
   to {
     opacity: 1;
@@ -138,7 +167,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .reveal,
-  .drawer-in {
+  .day-square,
+  .subj-tile {
     animation: none;
+    transition: none;
+  }
+  ::view-transition-group(root),
+  ::view-transition-group(sess-morph) {
+    animation-duration: 0ms !important;
   }
 }

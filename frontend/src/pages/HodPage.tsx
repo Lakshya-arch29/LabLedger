@@ -4,21 +4,25 @@ import type { ThemeMode } from '../components/ThemeToggle'
 import DashboardShell, { type ShellSection } from '../components/DashboardShell'
 import ProfileCard from '../components/ProfileCard'
 import ChangePasswordCard from '../components/ChangePasswordCard'
+import ScheduleSquares from '../components/ScheduleSquares'
+import SubjectTiles from '../components/SubjectTiles'
 import HodRegistryTab from '../components/workbench/HodRegistryTab'
 import SessionsExperimentsTab from '../components/workbench/SessionsExperimentsTab'
 import AttendanceTab from '../components/workbench/AttendanceTab'
 import MarksAuditTab from '../components/workbench/MarksAuditTab'
 import { StatusBanner } from '../components/workbench/ui'
-import { api } from '../lib/api'
+import { api, type ExperimentItem, type LabSessionItem, type SubjectItem } from '../lib/api'
+import { withViewTransition } from '../lib/viewTransition'
 
-type SectionId = 'profile' | 'overview' | 'registry' | 'sessions' | 'records'
+type SectionId = 'about' | 'schedule' | 'experiments' | 'registry' | 'manage-sessions' | 'audits'
 
 const SECTIONS: ShellSection<SectionId>[] = [
-  { id: 'profile', index: '01', label: 'Profile', title: 'Your profile', lede: 'Your account details and password settings.' },
-  { id: 'overview', index: '02', label: 'Overview', title: 'Department overview', lede: 'Live counts across batches, students, labs, sessions and users.' },
-  { id: 'registry', index: '03', label: 'Registry', title: 'Accounts, labs & profiles', lede: 'Create user accounts, student/faculty/assistant profiles, and manage lab assignments.' },
-  { id: 'sessions', index: '04', label: 'Sessions', title: 'Sessions & experiments', lede: 'Schedule lab sessions and manage subject experiments.' },
-  { id: 'records', index: '05', label: 'Attendance & audit', title: 'Attendance & marks audit', lede: 'Inspect batch attendance summaries and marks audit history.' },
+  { id: 'about', label: 'About', title: 'About' },
+  { id: 'schedule', label: 'Schedule', title: 'Schedule' },
+  { id: 'experiments', label: 'Experiments', title: 'Experiments' },
+  { id: 'registry', label: 'Registry', title: 'Registry & admission' },
+  { id: 'manage-sessions', label: 'Manage sessions', title: 'Schedule & syllabus' },
+  { id: 'audits', label: 'Audits', title: 'Attendance & marks audit' },
 ]
 
 interface HodPageProps {
@@ -30,9 +34,14 @@ interface HodPageProps {
 }
 
 export default function HodPage({ session, theme, onToggleTheme, onOpenWorkbench, onSignOut }: HodPageProps) {
-  const [active, setActive] = useState<SectionId>('profile')
+  const [active, setActive] = useState<SectionId>('about')
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
+  const [sessions, setSessions] = useState<LabSessionItem[]>([])
+  const [subjects, setSubjects] = useState<SubjectItem[]>([])
+  const [chosenExpSubj, setChosenExpSubj] = useState('')
+  const [expList, setExpList] = useState<{ exp: ExperimentItem; done: boolean }[]>([])
+  const [loadingExps, setLoadingExps] = useState(false)
   const [counts, setCounts] = useState({
     batches: 0,
     students: 0,
@@ -44,8 +53,7 @@ export default function HodPage({ session, theme, onToggleTheme, onOpenWorkbench
     users: 0,
   })
 
-  useEffect(() => {
-    if (active !== 'overview') return
+  const loadOverview = () => {
     Promise.allSettled([
       api.getBatches(),
       api.getStudents(),
@@ -56,18 +64,57 @@ export default function HodPage({ session, theme, onToggleTheme, onOpenWorkbench
       api.getSessions(),
       api.getUsers(),
     ]).then((res) => {
+      const subjs = res[2].status === 'fulfilled' ? res[2].value : []
+      const sess = res[6].status === 'fulfilled' ? res[6].value : []
+      setSubjects(subjs)
+      setSessions(sess)
       setCounts({
         batches: res[0].status === 'fulfilled' ? res[0].value.length : 0,
         students: res[1].status === 'fulfilled' ? res[1].value.length : 0,
-        subjects: res[2].status === 'fulfilled' ? res[2].value.length : 0,
+        subjects: subjs.length,
         professors: res[3].status === 'fulfilled' ? res[3].value.length : 0,
         assistants: res[4].status === 'fulfilled' ? res[4].value.length : 0,
         labs: res[5].status === 'fulfilled' ? res[5].value.length : 0,
-        sessions: res[6].status === 'fulfilled' ? res[6].value.length : 0,
+        sessions: sess.length,
         users: res[7].status === 'fulfilled' ? res[7].value.length : 0,
       })
     })
-  }, [active])
+  }
+
+  useEffect(() => {
+    loadOverview()
+  }, [active === 'about' || active === 'schedule'])
+
+  useEffect(() => {
+    if (active !== 'experiments' || !chosenExpSubj) {
+      setExpList([])
+      return
+    }
+    setLoadingExps(true)
+    Promise.all([api.getExperiments(chosenExpSubj), api.getBatches()])
+      .then(async ([exps, batches]) => {
+        const rows = await Promise.all(
+          exps.map(async (exp) => {
+            // Check if any batch has marks entered for this experiment
+            const checks = await Promise.all(
+              batches.map((b) =>
+                api
+                  .getExperimentMarksByBatch(exp.id, b.name)
+                  .then((m) => m.some((r) => r.entered))
+                  .catch(() => false),
+              ),
+            )
+            return { exp, done: checks.some(Boolean) }
+          }),
+        )
+        setExpList(rows)
+      })
+      .catch((err) => {
+        setExpList([])
+        setError(err instanceof Error ? err.message : String(err))
+      })
+      .finally(() => setLoadingExps(false))
+  }, [active, chosenExpSubj])
 
   const displayName = session.user?.name || session.user?.username || session.identifier
   const displayInitials = displayName.slice(0, 2).toUpperCase()
@@ -80,21 +127,9 @@ export default function HodPage({ session, theme, onToggleTheme, onOpenWorkbench
     setSuccess(msg)
   }
 
-  const cards = [
-    { label: 'Batches', value: String(counts.batches) },
-    { label: 'Students', value: String(counts.students) },
-    { label: 'Subjects', value: String(counts.subjects) },
-    { label: 'Professors', value: String(counts.professors) },
-    { label: 'Lab assistants', value: String(counts.assistants) },
-    { label: 'Labs', value: String(counts.labs) },
-    { label: 'Sessions', value: String(counts.sessions) },
-    { label: 'Active users', value: String(counts.users) },
-  ]
-
   return (
     <DashboardShell
       user={{ name: displayName, initials: displayInitials, caption: 'Head of Department' }}
-      greetingName={displayName}
       navLabel="HOD sections"
       sections={SECTIONS}
       active={active}
@@ -110,44 +145,97 @@ export default function HodPage({ session, theme, onToggleTheme, onOpenWorkbench
     >
       <StatusBanner error={error} success={success} onClear={() => { setError(null); setSuccess(null) }} />
 
-      {active === 'profile' && (
+      {active === 'about' && (
         <div className="space-y-6">
           <ProfileCard
             name={displayName}
             initials={displayInitials}
             idLine={session.user?.username || session.identifier}
             tag="HOD"
-            badge="Verified admin"
+            badge="Head of Department"
             fields={[
               { label: 'Username', value: session.user?.username || session.identifier, mono: true },
               { label: 'Email', value: session.user?.email || '—' },
-              { label: 'Date of birth', value: session.user?.dob || '—', mono: true },
-              { label: 'Role', value: session.user?.role || 'HOD', mono: true },
-              { label: 'Status', value: session.user?.active === false ? 'Inactive' : 'Active' },
-              { label: 'Verified at', value: session.verifiedAt, mono: true },
+              { label: 'Students', value: `${counts.students}`, mono: true },
+              { label: 'Professors', value: `${counts.professors}`, mono: true },
+              { label: 'Lab assistants', value: `${counts.assistants}`, mono: true },
+              { label: 'Labs / Sessions', value: `${counts.labs} labs · ${counts.sessions} sessions`, mono: true },
             ]}
           />
           <ChangePasswordCard />
         </div>
       )}
 
-      {active === 'overview' && (
-        <dl className="grid grid-cols-2 md:grid-cols-4 border border-rule bg-paper divide-x divide-y divide-rule [&>div]:-ml-px [&>div]:-mt-px">
-          {cards.map((c) => (
-            <div key={c.label} className="px-5 py-5">
-              <dt className="font-mono text-[10px] tracking-[0.12em] uppercase text-ink-faint">{c.label}</dt>
-              <dd className="mt-1.5 font-serif text-[34px] leading-none text-ink">{c.value}</dd>
+      {active === 'schedule' && (
+        <ScheduleSquares session={session} sessions={sessions} onRefresh={loadOverview} />
+      )}
+
+      {active === 'experiments' && (
+        <div className="max-w-[760px] space-y-6">
+          <div className="space-y-3">
+            <p className="text-[14px] text-ink-muted">Choose a subject</p>
+            <SubjectTiles
+              subjects={subjects}
+              selectedCode={chosenExpSubj}
+              onSelect={(code) => withViewTransition(() => setChosenExpSubj(code))}
+              emptyMessage="No subjects configured yet."
+            />
+          </div>
+
+          {chosenExpSubj && (
+            <div className="reveal rounded-[16px] bg-paper border border-rule overflow-hidden">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-rule text-[13px] font-medium text-ink-muted">
+                    <th className="px-5 py-3.5">Experiment</th>
+                    <th className="px-5 py-3.5 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-rule text-[15px]">
+                  {loadingExps && (
+                    <tr>
+                      <td colSpan={2} className="px-5 py-8 text-center text-ink-muted text-[14px]">
+                        Loading…
+                      </td>
+                    </tr>
+                  )}
+                  {!loadingExps &&
+                    expList.map(({ exp, done }) => (
+                      <tr key={exp.id}>
+                        <td className="px-5 py-4 font-medium text-ink">
+                          Exp {exp.expNo}: {exp.title}
+                        </td>
+                        <td className="px-5 py-4 text-right">
+                          <span
+                            className={`inline-block text-[13px] font-bold px-3 py-1 rounded-full ${
+                              done ? 'bg-good/15 text-good' : 'bg-warn/15 text-warn'
+                            }`}
+                          >
+                            {done ? 'Done' : 'Remaining'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  {!loadingExps && expList.length === 0 && (
+                    <tr>
+                      <td colSpan={2} className="px-5 py-8 text-center text-ink-muted text-[14px]">
+                        No experiments found for {chosenExpSubj}.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
-          ))}
-        </dl>
+          )}
+        </div>
       )}
 
       {active === 'registry' && <HodRegistryTab onSuccess={handleSuccess} onError={handleError} />}
-      {active === 'sessions' && (
+      {active === 'manage-sessions' && (
         <SessionsExperimentsTab session={session} onSuccess={handleSuccess} onError={handleError} />
       )}
-      {active === 'records' && (
-        <div className="space-y-8">
+      {active === 'audits' && (
+        <div className="space-y-6">
           <AttendanceTab session={session} onSuccess={handleSuccess} onError={handleError} />
           <MarksAuditTab session={session} onSuccess={handleSuccess} onError={handleError} />
         </div>

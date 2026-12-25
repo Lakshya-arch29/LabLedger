@@ -11,9 +11,9 @@ import { roleConfigForBackendRole, type VerifiedSession } from './types/auth'
 
 export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => {
-    if (typeof window === 'undefined') return 'light'
+    if (typeof window === 'undefined') return 'dark'
     const saved = window.localStorage.getItem('labledger-theme')
-    return saved === 'dark' ? 'dark' : 'light'
+    return saved === 'light' ? 'light' : 'dark'
   })
   const [view, setView] = useState<'role' | 'workbench'>('role')
   const [session, setSession] = useState<VerifiedSession | null>(null)

@@ -313,6 +313,28 @@ export interface StudentAttendanceResponse {
   }[]
 }
 
+export interface AttendanceCalendarDay {
+  sessionId: number
+  date: string
+  startTime: string
+  endTime: string
+  status: AttendanceStatus
+}
+
+export interface StudentExperimentMarkOverview {
+  experimentId: number
+  expNo: number
+  title: string
+  maxMarks: number
+  marksId: number | null
+  marksObtained: number | null
+  version: number | null
+  scheduledDate: string | null
+  batchGradedCount: number
+  batchAverage: number | null
+  standing: 'AHEAD' | 'ON_TRACK' | 'BEHIND' | null
+}
+
 export interface BatchAttendanceSummaryResponse {
   batchId: number
   batchName: string
@@ -488,6 +510,10 @@ export const api = {
     const qs = subjectName?.trim() ? `?subjectName=${encodeURIComponent(subjectName.trim())}` : ''
     return request<StudentAttendanceResponse>(`/api/students/${encodeURIComponent(rollNo)}/attendance${qs}`)
   },
+  getStudentAttendanceCalendar: (rollNo: string, subjectName: string, month: string) =>
+    request<AttendanceCalendarDay[]>(
+      `/api/students/${encodeURIComponent(rollNo)}/attendance/calendar?subjectName=${encodeURIComponent(subjectName)}&month=${encodeURIComponent(month)}`,
+    ),
   getBatchAttendance: (batchId: number, subjectName?: string) => {
     const qs = subjectName?.trim() ? `?subjectName=${encodeURIComponent(subjectName.trim())}` : ''
     return request<BatchAttendanceSummaryResponse>(`/api/batches/${batchId}/attendance${qs}`)
@@ -526,6 +552,10 @@ export const api = {
     const qs = subjectName?.trim() ? `?subjectName=${encodeURIComponent(subjectName.trim())}` : ''
     return request<MarkItem[]>(`/api/students/${encodeURIComponent(rollNo)}/marks${qs}`)
   },
+  getStudentMarksOverview: (rollNo: string, subjectName: string) =>
+    request<StudentExperimentMarkOverview[]>(
+      `/api/students/${encodeURIComponent(rollNo)}/marks/overview?subjectName=${encodeURIComponent(subjectName)}`,
+    ),
   getExperimentMarksByBatch: (experimentId: number, batchName: string) =>
     request<MarkItem[]>(`/api/experiments/${experimentId}/marks?batchName=${encodeURIComponent(batchName)}`),
   getMarkHistory: (marksId: number) => request<MarksAuditItem[]>(`/api/marks/${marksId}/history`),

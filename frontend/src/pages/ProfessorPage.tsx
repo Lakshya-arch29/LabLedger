@@ -1,29 +1,29 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import type { VerifiedSession } from '../types/auth'
 import type { ThemeMode } from '../components/ThemeToggle'
 import DashboardShell, { type ShellSection } from '../components/DashboardShell'
 import ProfileCard from '../components/ProfileCard'
 import ChangePasswordCard from '../components/ChangePasswordCard'
-import SessionsExperimentsTab from '../components/workbench/SessionsExperimentsTab'
-import AttendanceTab from '../components/workbench/AttendanceTab'
-import MarksAuditTab from '../components/workbench/MarksAuditTab'
-import { StatusBanner, Panel } from '../components/workbench/ui'
+import ScheduleSquares from '../components/ScheduleSquares'
+import SubjectTiles from '../components/SubjectTiles'
+import { StatusBanner, btnPrimaryCls, inputCls } from '../components/workbench/ui'
 import {
   api,
+  ApiError,
+  type ExperimentItem,
   type LabSessionItem,
   type ProfessorExperimentStatusItem,
   type ProfessorSubjectItem,
 } from '../lib/api'
+import { localTodayIso, withViewTransition } from '../lib/viewTransition'
 
-type SectionId = 'profile' | 'sessions' | 'subjects' | 'experiments' | 'attendance' | 'marks'
+type SectionId = 'about' | 'schedule' | 'experiments' | 'syllabus'
 
 const SECTIONS: ShellSection<SectionId>[] = [
-  { id: 'profile', index: '01', label: 'Profile', title: 'Your profile', lede: 'Your faculty profile and password settings.' },
-  { id: 'sessions', index: '02', label: 'Assigned sessions', title: 'Assigned lab sessions', lede: 'Practical sessions assigned to you.' },
-  { id: 'subjects', index: '03', label: 'My subjects', title: 'Assigned subjects & status', lede: 'Select a subject to see only the experiments taught in your sessions and their status.' },
-  { id: 'experiments', index: '04', label: 'Experiments', title: 'Experiments by subject', lede: 'Add or edit experiments before marks are entered.' },
-  { id: 'attendance', index: '05', label: 'Attendance', title: 'Session & batch attendance', lede: 'Inspect attendance for your sessions and batch summaries.' },
-  { id: 'marks', index: '06', label: 'Marks & audit', title: 'Experiment marks & audit', lede: 'Inspect batch marks and view marks audit history.' },
+  { id: 'about', label: 'About', title: 'About' },
+  { id: 'schedule', label: 'Schedule', title: 'Schedule' },
+  { id: 'experiments', label: 'Experiments', title: 'Experiments' },
+  { id: 'syllabus', label: 'Syllabus', title: 'Manage syllabus' },
 ]
 
 interface ProfessorPageProps {
@@ -34,70 +34,113 @@ interface ProfessorPageProps {
   onSignOut: () => void
 }
 
-export default function ProfessorPage({ session, theme, onToggleTheme, onOpenWorkbench, onSignOut }: ProfessorPageProps) {
-  const [active, setActive] = useState<SectionId>('profile')
+export default function ProfessorPage({
+  session,
+  theme,
+  onToggleTheme,
+  onOpenWorkbench,
+  onSignOut,
+}: ProfessorPageProps) {
+  const [active, setActive] = useState<SectionId>('about')
   const [sessions, setSessions] = useState<LabSessionItem[]>([])
   const [mySubjects, setMySubjects] = useState<ProfessorSubjectItem[]>([])
-  const [selectedSubject, setSelectedSubject] = useState<string | null>(null)
+  const [chosenExpSubj, setChosenExpSubj] = useState('')
   const [expStatuses, setExpStatuses] = useState<ProfessorExperimentStatusItem[]>([])
-  const [loadingStatus, setLoadingStatus] = useState(false)
+  const [loadingExpStatus, setLoadingExpStatus] = useState(false)
+
+  // Syllabus management (scoped strictly to professor's assigned subjects)
+  const [sylSubj, setSylSubj] = useState('')
+  const [sylExps, setSylExps] = useState<ExperimentItem[]>([])
+  const [expNo, setExpNo] = useState('1')
+  const [expTitle, setExpTitle] = useState('')
+  const [expMaxMarks, setExpMaxMarks] = useState('20')
+  const [editingExpId, setEditingExpId] = useState<number | null>(null)
+  const [editingExpVer, setEditingExpVer] = useState<number | undefined>(undefined)
+
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
 
   const displayName = session.user?.name || session.user?.username || session.identifier
-  const displayInitials = displayName.replace('Prof. ', '').slice(0, 2).toUpperCase()
+  const displayInitials = displayName.replace('Prof. ', '').replace('Dr. ', '').slice(0, 2).toUpperCase()
   const facultyId = session.user?.facultyId || session.identifier
+  const todayIso = localTodayIso()
 
-  useEffect(() => {
-    if (active !== 'sessions') return
-    api
-      .getSessions()
-      .then(setSessions)
-      .catch((err) => setError(err instanceof Error ? err.message : String(err)))
-  }, [active])
-
-  useEffect(() => {
-    if (active !== 'subjects') return
-    api
-      .getMyProfessorSubjects()
-      .then((list) => {
-        setMySubjects(list)
-        if (list.length > 0 && !list.some((s) => s.subjectCode === selectedSubject)) {
-          setSelectedSubject(list[0].subjectCode)
+  const refreshData = () => {
+    Promise.allSettled([api.getSessions(), api.getMyProfessorSubjects()]).then((res) => {
+      if (res[0].status === 'fulfilled') setSessions(res[0].value)
+      if (res[1].status === 'fulfilled') {
+        setMySubjects(res[1].value)
+        if (!sylSubj && res[1].value.length > 0) {
+          setSylSubj(res[1].value[0].subjectCode)
         }
-      })
-      .catch((err) => setError(err instanceof Error ? err.message : String(err)))
-  }, [active])
+      }
+    })
+  }
 
   useEffect(() => {
-    if (active !== 'subjects' || !selectedSubject) {
+    refreshData()
+  }, [])
+
+  // Minimal Experiments tab: ONLY experiments linked to this professor's sessions
+  useEffect(() => {
+    if (active !== 'experiments' || !chosenExpSubj) {
       setExpStatuses([])
       return
     }
-    setLoadingStatus(true)
+    setLoadingExpStatus(true)
+    setError(null)
     api
-      .getMyProfessorExperimentStatus(selectedSubject)
+      .getMyProfessorExperimentStatus(chosenExpSubj)
       .then(setExpStatuses)
       .catch((err) => {
         setExpStatuses([])
         setError(err instanceof Error ? err.message : String(err))
       })
-      .finally(() => setLoadingStatus(false))
-  }, [active, selectedSubject])
+      .finally(() => setLoadingExpStatus(false))
+  }, [active, chosenExpSubj])
 
-  const handleError = (err: unknown) => {
-    setSuccess(null)
-    setError(err instanceof Error ? err.message : String(err))
-  }
-  const handleSuccess = (msg: string) => {
+  useEffect(() => {
+    if (active !== 'syllabus' || !sylSubj) {
+      setSylExps([])
+      return
+    }
+    api.getExperiments(sylSubj).then(setSylExps).catch(() => setSylExps([]))
+  }, [active, sylSubj])
+
+  async function handleSaveExperiment(e: FormEvent) {
+    e.preventDefault()
+    if (!sylSubj) return
     setError(null)
-    setSuccess(msg)
+    setSuccess(null)
+    const payload = { exp_no: Number(expNo), title: expTitle.trim(), max_marks: Number(expMaxMarks) }
+    try {
+      if (editingExpId != null) {
+        await api.updateExperiment(editingExpId, { ...payload, version: editingExpVer })
+        setSuccess(`Updated experiment #${editingExpId}.`)
+        setEditingExpId(null)
+        setEditingExpVer(undefined)
+      } else {
+        const created = await api.addExperiment(sylSubj, payload)
+        setSuccess(`Added Exp ${created.expNo}: ${created.title}.`)
+      }
+      setExpTitle('')
+      setSylExps(await api.getExperiments(sylSubj))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+      if (err instanceof ApiError && err.status === 409) {
+        setEditingExpId(null)
+        setEditingExpVer(undefined)
+        setSylExps(await api.getExperiments(sylSubj).catch(() => []))
+      }
+    }
   }
+
+  const subjectOptions = mySubjects.map((s) => ({ code: s.subjectCode, name: s.subjectName }))
+  const todayCount = sessions.filter((s) => s.sessionDate.slice(0, 10) === todayIso).length
 
   return (
     <DashboardShell
       user={{ name: displayName, initials: displayInitials, caption: `Professor · ${facultyId}` }}
-      greetingName={displayName.replace('Prof. ', '').split(' ')[0]}
       navLabel="Professor sections"
       sections={SECTIONS}
       active={active}
@@ -113,168 +156,216 @@ export default function ProfessorPage({ session, theme, onToggleTheme, onOpenWor
     >
       <StatusBanner error={error} success={success} onClear={() => { setError(null); setSuccess(null) }} />
 
-      {active === 'profile' && (
+      {active === 'about' && (
         <div className="space-y-6">
           <ProfileCard
             name={displayName}
             initials={displayInitials}
             idLine={facultyId}
             tag="Faculty"
-            badge="Verified faculty"
+            badge="Professor"
             fields={[
               { label: 'Full name', value: displayName },
               { label: 'Faculty ID', value: facultyId, mono: true },
               { label: 'Username', value: session.user?.username || session.identifier, mono: true },
               { label: 'Email', value: session.user?.email || '—' },
-              { label: 'Date of birth', value: session.user?.dob || '—', mono: true },
-              { label: 'Role', value: session.user?.role || 'PROFESSOR', mono: true },
+              {
+                label: 'Assigned subjects',
+                value: mySubjects.length ? mySubjects.map((s) => s.subjectCode).join(', ') : 'None assigned yet',
+              },
+              { label: "Today's sessions", value: `${todayCount} scheduled (${todayIso})`, mono: true },
             ]}
           />
           <ChangePasswordCard />
         </div>
       )}
 
-      {active === 'sessions' && (
-        <div className="bg-paper border border-rule overflow-x-auto">
-          <table className="w-full text-left text-[13px]">
-            <thead className="border-b border-rule font-mono text-[10px] tracking-[0.12em] uppercase text-ink-faint">
-              <tr>
-                <th className="px-5 py-2.5 font-normal">ID</th>
-                <th className="px-3 py-2.5 font-normal">Date</th>
-                <th className="px-3 py-2.5 font-normal">Time</th>
-                <th className="px-3 py-2.5 font-normal">Lab</th>
-                <th className="px-3 py-2.5 font-normal">Batch</th>
-                <th className="px-3 py-2.5 font-normal">Subject</th>
-                <th className="px-5 py-2.5 font-normal">Experiment</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-rule">
-              {sessions.map((s) => (
-                <tr key={s.id}>
-                  <td className="px-5 py-3 font-mono text-[12px]">#{s.id}</td>
-                  <td className="px-3 py-3 font-mono text-[12px]">{s.sessionDate}</td>
-                  <td className="px-3 py-3 font-mono text-[12px]">
-                    {s.startTime}–{s.endTime}
-                  </td>
-                  <td className="px-3 py-3">{s.labName}</td>
-                  <td className="px-3 py-3 font-mono text-[12px]">{s.batchName}</td>
-                  <td className="px-3 py-3">{s.subjectCode}</td>
-                  <td className="px-5 py-3 text-[12px] text-ink-muted">
-                    {s.experimentNo != null ? `Exp ${s.experimentNo}: ${s.experimentTitle || ''}` : '—'}
-                  </td>
-                </tr>
-              ))}
-              {sessions.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="px-5 py-6 text-center text-ink-muted">
-                    No sessions assigned to you yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+      {active === 'schedule' && (
+        <ScheduleSquares session={session} sessions={sessions} onRefresh={refreshData} />
+      )}
+
+      {active === 'experiments' && (
+        <div className="max-w-[760px] space-y-6">
+          <div className="space-y-3">
+            <p className="text-[14px] text-ink-muted">Your assigned subjects</p>
+            <SubjectTiles
+              subjects={subjectOptions}
+              selectedCode={chosenExpSubj}
+              onSelect={(code) => withViewTransition(() => setChosenExpSubj(code))}
+              emptyMessage="No subjects are assigned to you yet."
+            />
+          </div>
+
+          {chosenExpSubj && (
+            <div className="reveal rounded-[16px] bg-paper border border-rule overflow-hidden">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-rule text-[13px] font-medium text-ink-muted">
+                    <th className="px-5 py-3.5">Experiment</th>
+                    <th className="px-5 py-3.5 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-rule text-[15px]">
+                  {loadingExpStatus && (
+                    <tr>
+                      <td colSpan={2} className="px-5 py-8 text-center text-ink-muted text-[14px]">
+                        Loading…
+                      </td>
+                    </tr>
+                  )}
+                  {!loadingExpStatus &&
+                    expStatuses.map((exp) => (
+                      <tr key={exp.id}>
+                        <td className="px-5 py-4 font-medium text-ink">
+                          Exp {exp.expNo}: {exp.title}
+                        </td>
+                        <td className="px-5 py-4 text-right">
+                          <span
+                            className={`inline-block text-[13px] font-bold px-3 py-1 rounded-full ${
+                              exp.status === 'DONE'
+                                ? 'bg-good/15 text-good'
+                                : 'bg-warn/15 text-warn'
+                            }`}
+                          >
+                            {exp.status === 'DONE' ? 'Done' : 'Remaining'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  {!loadingExpStatus && expStatuses.length === 0 && (
+                    <tr>
+                      <td colSpan={2} className="px-5 py-8 text-center text-ink-muted text-[14px]">
+                        No experiments are linked to your sessions for {chosenExpSubj} yet.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 
-      {active === 'subjects' && (
-        <div className="space-y-6">
-          <Panel
-            title="Your assigned subjects"
-            subtitle="GET /api/professor/me/subjects — Click a subject to view experiment progress for your sessions."
-          >
-            {mySubjects.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {mySubjects.map((s) => {
-                  const isSelected = selectedSubject === s.subjectCode
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setSelectedSubject(s.subjectCode)}
-                      className={`px-4 py-2 text-[13px] border cursor-pointer transition-colors ${
-                        isSelected
-                          ? 'bg-pine text-paper border-pine'
-                          : 'bg-paper text-ink border-rule hover:border-pine'
-                      }`}
-                    >
-                      <span className="font-mono text-[11px] mr-2 opacity-80">{s.subjectCode}</span>
-                      <span>{s.subjectName}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            ) : (
-              <p className="text-[13px] text-ink-muted">No subjects are assigned to you yet.</p>
-            )}
-          </Panel>
+      {active === 'syllabus' && (
+        <div className="max-w-[880px] space-y-6">
+          <div className="space-y-3">
+            <p className="text-[14px] text-ink-muted">Choose an assigned subject to add or edit experiments</p>
+            <SubjectTiles
+              subjects={subjectOptions}
+              selectedCode={sylSubj}
+              onSelect={(code) => {
+                setSylSubj(code)
+                setEditingExpId(null)
+                setEditingExpVer(undefined)
+              }}
+              emptyMessage="No subjects are assigned to you yet."
+            />
+          </div>
 
-          {selectedSubject && (
-            <Panel
-              title={`Experiment status · ${selectedSubject}`}
-              subtitle="GET /api/professor/me/subjects/{subject}/experiments/status — Only experiments taught in your sessions."
-            >
-              <div className="border border-rule overflow-x-auto">
-                <table className="w-full text-left text-[13px]">
-                  <thead className="bg-well border-b border-rule font-mono text-[10px] uppercase text-ink-faint">
-                    <tr>
-                      <th className="px-4 py-2.5 font-normal">Exp No</th>
-                      <th className="px-3 py-2.5 font-normal">Title</th>
-                      <th className="px-3 py-2.5 font-normal">Max Marks</th>
-                      <th className="px-3 py-2.5 font-normal">Marks Entered</th>
-                      <th className="px-4 py-2.5 font-normal text-right">Status</th>
+          {sylSubj && (
+            <>
+              <form
+                onSubmit={handleSaveExperiment}
+                className="rounded-[16px] bg-paper border border-rule p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
+              >
+                <label className="block">
+                  <span className="block mb-1.5 text-[12px] text-ink-muted">Exp no</span>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={expNo}
+                    onChange={(e) => setExpNo(e.target.value)}
+                    className={inputCls}
+                  />
+                </label>
+                <label className="block sm:col-span-2">
+                  <span className="block mb-1.5 text-[12px] text-ink-muted">Title</span>
+                  <input
+                    required
+                    value={expTitle}
+                    onChange={(e) => setExpTitle(e.target.value)}
+                    placeholder="e.g. SQL Joins and Views"
+                    className={inputCls}
+                  />
+                </label>
+                <label className="block">
+                  <span className="block mb-1.5 text-[12px] text-ink-muted">Max marks</span>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={expMaxMarks}
+                    onChange={(e) => setExpMaxMarks(e.target.value)}
+                    className={inputCls}
+                  />
+                </label>
+                <div className="sm:col-span-4 flex gap-2 justify-end">
+                  {editingExpId != null && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingExpId(null)
+                        setEditingExpVer(undefined)
+                        setExpTitle('')
+                      }}
+                      className="h-10 px-4 rounded-[10px] border border-rule-strong bg-well text-[13px] text-ink cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                  <button type="submit" className={btnPrimaryCls}>
+                    {editingExpId != null ? 'Update experiment' : `Add experiment (${sylSubj})`}
+                  </button>
+                </div>
+              </form>
+
+              <div className="rounded-[16px] bg-paper border border-rule overflow-x-auto">
+                <table className="w-full text-left border-collapse text-[14px]">
+                  <thead>
+                    <tr className="border-b border-rule text-[12.5px] font-medium text-ink-muted">
+                      <th className="px-5 py-3">Exp</th>
+                      <th className="px-3 py-3">Title</th>
+                      <th className="px-3 py-3">Max marks</th>
+                      <th className="px-5 py-3 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-rule">
-                    {!loadingStatus &&
-                      expStatuses.map((exp) => (
-                        <tr key={exp.id}>
-                          <td className="px-4 py-3 font-mono text-[12px]">Exp {exp.expNo}</td>
-                          <td className="px-3 py-3">{exp.title}</td>
-                          <td className="px-3 py-3 font-mono text-[12px]">{exp.maxMarks}</td>
-                          <td className="px-3 py-3 font-mono text-[12px]">{exp.gradedCount}</td>
-                          <td className="px-4 py-3 text-right font-mono text-[11px] tracking-[0.08em]">
-                            <span
-                              className={`inline-block px-2 py-0.5 border ${
-                                exp.status === 'DONE'
-                                  ? 'border-ok text-ok'
-                                  : 'border-rule text-ink-muted'
-                              }`}
-                            >
-                              {exp.status}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    {loadingStatus && (
-                      <tr>
-                        <td colSpan={5} className="px-4 py-6 text-center text-ink-muted">
-                          Loading experiments…
+                    {sylExps.map((exp) => (
+                      <tr key={exp.id}>
+                        <td className="px-5 py-3 font-mono font-semibold">Exp {exp.expNo}</td>
+                        <td className="px-3 py-3">{exp.title}</td>
+                        <td className="px-3 py-3 font-mono">{exp.maxMarks}</td>
+                        <td className="px-5 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingExpId(exp.id)
+                              setEditingExpVer(exp.version)
+                              setExpNo(String(exp.expNo))
+                              setExpTitle(exp.title)
+                              setExpMaxMarks(String(exp.maxMarks))
+                            }}
+                            className="text-[13px] text-pine underline cursor-pointer"
+                          >
+                            Edit
+                          </button>
                         </td>
                       </tr>
-                    )}
-                    {!loadingStatus && expStatuses.length === 0 && (
+                    ))}
+                    {sylExps.length === 0 && (
                       <tr>
-                        <td colSpan={5} className="px-4 py-6 text-center text-ink-muted">
-                          No experiments are linked to your sessions for {selectedSubject} yet.
+                        <td colSpan={4} className="px-5 py-6 text-center text-ink-muted">
+                          No experiments for {sylSubj} yet.
                         </td>
                       </tr>
                     )}
                   </tbody>
                 </table>
               </div>
-            </Panel>
+            </>
           )}
         </div>
-      )}
-
-      {active === 'experiments' && (
-        <SessionsExperimentsTab session={session} onSuccess={handleSuccess} onError={handleError} />
-      )}
-      {active === 'attendance' && (
-        <AttendanceTab session={session} onSuccess={handleSuccess} onError={handleError} />
-      )}
-      {active === 'marks' && (
-        <MarksAuditTab session={session} onSuccess={handleSuccess} onError={handleError} />
       )}
     </DashboardShell>
   )
