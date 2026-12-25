@@ -1,0 +1,22 @@
+# LabLedger Local Application Properties (Template)
+# Copy this file to application.properties and supply secrets via backend/.env or environment variables.
+spring.config.import=optional:file:.env[.properties],optional:file:backend/.env[.properties]
+spring.application.name=labeledger
+
+# Database (PostgreSQL)
+spring.datasource.url=jdbc:postgresql://localhost:5432/LabLedger
+spring.datasource.username=${DB_USERNAME}
+spring.datasource.password=${DB_PASSWORD}
+spring.datasource.driver-class-name=org.postgresql.Driver
+
+# JPA / Hibernate
+spring.jpa.hibernate.ddl-auto=validate
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true
+
+# Server
+server.port=8080
+
+# JWT Security (supply via .env or environment; no hardcoded secret)
+jwt.secret=${JWT_SECRET}
+jwt.expiration=${JWT_EXPIRATION:86400000}

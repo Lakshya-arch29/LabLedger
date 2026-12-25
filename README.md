@@ -174,7 +174,7 @@ LabLedger-main/
 │   │   └── add-lab-session-experiment-id.sql
 │   └── src/
 │       ├── main/java/com/labledger/        # config, controller, dto, entity, exception, repository, security, service
-│       ├── main/resources/                 # application.properties, application-prod.properties
+│       ├── main/resources/                 # application.properties.example, application-prod.properties
 │       └── test/java/com/labledger/        # 122 unit, controller, and authorization tests
 ├── frontend/
 │   ├── package.json
@@ -202,8 +202,14 @@ Create a PostgreSQL database named `LabLedger`, then run [backend/database/LabLe
 
 *(For an existing database created before `experiment_id` was added to `lab_session`, run `backend/database/add-lab-session-experiment-id.sql`.)*
 
-### 2. Backend Environment Variables
-Create `backend/.env` (never commit real secrets):
+### 2. Backend Config & Environment Variables
+Copy the template `application.properties.example` to `application.properties` (which is gitignored):
+
+```powershell
+Copy-Item backend/src/main/resources/application.properties.example backend/src/main/resources/application.properties
+```
+
+Then create `backend/.env` (never commit real secrets):
 
 ```properties
 DB_USERNAME=postgres
