@@ -63,7 +63,7 @@ public class LabService {
 
     @Transactional
     List<CreateLabResponseDto> getAlllabs() {
-        List<Lab> allLabs = labRespository.findAll();
+        List<Lab> allLabs = labRespository.findAllWithAssistant();
         if (allLabs.isEmpty()) {
             throw new ResourceNotFoundException("No Labs exists");
         }
@@ -72,8 +72,9 @@ public class LabService {
                 .toList();
     }
 
+    @Transactional
     public List<CreateLabResponseDto> getAllLabs() {
-        return labRespository.findAll().stream()
+        return labRespository.findAllWithAssistant().stream()
                 .map(this::EntityToResponse)
                 .toList();
     }

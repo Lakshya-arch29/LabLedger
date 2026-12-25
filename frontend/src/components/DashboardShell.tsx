@@ -87,8 +87,8 @@ export default function DashboardShell<Id extends string>({
             onClick={() => handleSelect(sections[0].id)}
             className="w-full flex items-center gap-2.5 px-2 text-left cursor-pointer"
           >
-            <span className="inline-flex items-center justify-center rounded-[10px] bg-[#F5F6F9] px-1.5 py-1 shrink-0">
-              <LogoMark className="w-7" />
+            <span className="inline-flex items-center justify-center shrink-0">
+              <LogoMark theme={theme} className="w-8" />
             </span>
             <span className="text-[19px] font-bold tracking-[-0.03em] text-ink">LabLedger</span>
           </button>

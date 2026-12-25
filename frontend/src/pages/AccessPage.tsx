@@ -10,6 +10,8 @@ interface AccessPageProps {
   theme: ThemeMode
   onToggleTheme: () => void
   session: VerifiedSession | null
+  notice?: string | null
+  onClearNotice?: () => void
   onVerified: (session: VerifiedSession) => void
   onSignOut: () => void
 }
@@ -29,6 +31,8 @@ export default function AccessPage({
   theme,
   onToggleTheme,
   session,
+  notice,
+  onClearNotice,
   onVerified,
   onSignOut,
 }: AccessPageProps) {
@@ -48,6 +52,7 @@ export default function AccessPage({
   }
 
   function handleSelectRole(role: RoleConfig) {
+    onClearNotice?.()
     setSelectedRole(role)
     resetForm()
   }
@@ -148,11 +153,29 @@ export default function AccessPage({
       <main className="min-h-screen page-grid flex flex-col items-center justify-center px-5 py-16">
         <div className="w-full max-w-[660px]">
           <div className="flex flex-col items-center mb-10">
-            <Logo />
+            <Logo theme={theme} />
             <p className="mt-5 font-mono text-[10.5px] tracking-[0.16em] uppercase text-ink-faint">
               Practical Record · AY {ACADEMIC_YEAR}
             </p>
           </div>
+
+          {notice && (
+            <div
+              role="alert"
+              className="mb-5 px-4 py-3 rounded-[12px] border border-bad/40 bg-bad/10 text-bad text-[13px] flex items-center justify-between gap-3"
+            >
+              <span>{notice}</span>
+              {onClearNotice && (
+                <button
+                  type="button"
+                  onClick={onClearNotice}
+                  className="text-[12px] underline shrink-0 cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              )}
+            </div>
+          )}
 
           <div className="reveal">
             <SentenceSignIn

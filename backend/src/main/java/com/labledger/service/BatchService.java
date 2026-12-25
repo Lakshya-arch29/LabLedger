@@ -9,6 +9,7 @@ import com.labledger.exception.UserNotFoundException;
 import com.labledger.repository.BatchRepository;
 import com.labledger.repository.StudentRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +23,7 @@ public class BatchService {
         this.studentRepository = studentRepository;
     }
 
+    @Transactional(readOnly = true)
     public List<Batch> getAllBatches() {
         Boolean  batchesExist = batchRepository.count()>0;
         if(!batchesExist) {
@@ -30,8 +32,10 @@ public class BatchService {
         List<Batch> b = batchRepository.findAll();
         return b;
     }
-  public List<CreateStudentResponseDto> BatchRoster(Long id) {
-        List<student> allStudents = studentRepository.findByBatch_id(id);
+
+    @Transactional(readOnly = true)
+    public List<CreateStudentResponseDto> BatchRoster(Long id) {
+        List<student> allStudents = studentRepository.findByBatchIdWithDetails(id);
         if (allStudents.isEmpty()) {
           throw new UserNotFoundException("No Student registered in this Batch");
       }

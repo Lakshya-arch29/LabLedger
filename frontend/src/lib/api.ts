@@ -27,7 +27,7 @@ export class ApiError extends Error {
 const AUTH_TOKEN_KEY = 'labledger-auth-token'
 const PASSWORD_CHANGE_REQUIRED_KEY = 'labledger-password-change-required'
 export const PASSWORD_CHANGE_EVENT = 'labledger-password-change-required'
-let unauthorizedHandler: (() => void) | null = null
+let unauthorizedHandler: ((path: string) => void) | null = null
 
 export function getAuthToken(): string | null {
   if (typeof window === 'undefined') return null
@@ -59,7 +59,7 @@ export function setAuthToken(token: string | null): void {
   }
 }
 
-export function setUnauthorizedHandler(handler: (() => void) | null): void {
+export function setUnauthorizedHandler(handler: ((path: string) => void) | null): void {
   unauthorizedHandler = handler
 }
 
@@ -77,8 +77,9 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   })
 
   if (res.status === 401 && path !== '/api/auth/login') {
+    console.warn(`[LabLedger] Received 401 Unauthorized from ${path}; clearing session.`)
     setAuthToken(null)
-    unauthorizedHandler?.()
+    unauthorizedHandler?.(path)
   }
 
   if (res.status === 204) {

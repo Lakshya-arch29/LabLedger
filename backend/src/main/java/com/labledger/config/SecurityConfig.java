@@ -63,7 +63,7 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(provider)
                 .authorizeHttpRequests(auth -> {
-                    auth.requestMatchers("/api/auth/login").permitAll();
+                    auth.requestMatchers("/api/auth/login", "/error").permitAll();
                     if (swaggerEnabled) {
                         auth.requestMatchers(
                                 "/v3/api-docs/**",

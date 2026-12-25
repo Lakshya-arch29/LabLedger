@@ -17,6 +17,7 @@ export default function App() {
   })
   const [view, setView] = useState<'role' | 'workbench'>('role')
   const [session, setSession] = useState<VerifiedSession | null>(null)
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null)
   const [isCheckingSession, setIsCheckingSession] = useState<boolean>(() => Boolean(getAuthToken()))
 
   useEffect(() => {
@@ -25,7 +26,8 @@ export default function App() {
   }, [theme])
 
   useEffect(() => {
-    setUnauthorizedHandler(() => {
+    setUnauthorizedHandler((path) => {
+      setSessionNotice(`Your session expired or was rejected (${path}). Please sign in again.`)
       setSession(null)
       setView('role')
     })
@@ -71,6 +73,7 @@ export default function App() {
 
   const handleSignOut = () => {
     setAuthToken(null)
+    setSessionNotice(null)
     setSession(null)
     setView('role')
   }
@@ -89,7 +92,10 @@ export default function App() {
         theme={theme}
         onToggleTheme={toggleTheme}
         session={session}
+        notice={sessionNotice}
+        onClearNotice={() => setSessionNotice(null)}
         onVerified={(verified) => {
+          setSessionNotice(null)
           setSession(verified)
           setView('role')
         }}
