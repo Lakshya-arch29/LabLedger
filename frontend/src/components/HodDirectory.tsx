@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { api, type RoleEnum } from '../lib/api'
-import { btnSecondaryCls, inputCls } from './workbench/ui'
+import { api, ApiError, type RoleEnum } from '../lib/api'
+import { btnPrimaryCls, btnSecondaryCls, inputCls } from './workbench/ui'
 import { withViewTransition } from '../lib/viewTransition'
 
 type FilterId = 'ALL' | RoleEnum
@@ -13,6 +13,8 @@ interface DirectoryRow {
   name: string
   assigned: string // Subjects / Lab / Batch
   active: boolean
+  version?: number
+  canEditEmail: boolean
 }
 
 const FILTERS: { id: FilterId; label: string }[] = [
@@ -50,14 +52,18 @@ function roleBadgeCls(role: RoleEnum): string {
 }
 
 interface HodDirectoryProps {
+  onSuccess?: (msg: string) => void
   onError?: (err: unknown) => void
 }
 
-export default function HodDirectory({ onError }: HodDirectoryProps) {
+export default function HodDirectory({ onSuccess, onError }: HodDirectoryProps) {
   const [rows, setRows] = useState<DirectoryRow[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<FilterId>('ALL')
   const [query, setQuery] = useState('')
+  const [editingUsername, setEditingUsername] = useState<string | null>(null)
+  const [emailDraft, setEmailDraft] = useState('')
+  const [savingEmail, setSavingEmail] = useState(false)
 
   async function loadDirectory() {
     setLoading(true)
@@ -126,6 +132,8 @@ export default function HodDirectory({ onError }: HodDirectoryProps) {
             name: p?.name || '—',
             assigned: subjs.length ? subjs.join(', ') : 'None assigned',
             active: u.active,
+            version: u.version,
+            canEditEmail: true,
           })
         } else if (u.role === 'LAB_ASSISTANT') {
           const a = assistantByUser.get(u.username)
@@ -138,6 +146,8 @@ export default function HodDirectory({ onError }: HodDirectoryProps) {
             name: a?.name || '—',
             assigned: assignedLabs.length ? assignedLabs.join(', ') : 'Unassigned',
             active: u.active,
+            version: u.version,
+            canEditEmail: true,
           })
         } else if (u.role === 'STUDENT') {
           const s = studentByUser.get(u.username)
@@ -149,6 +159,8 @@ export default function HodDirectory({ onError }: HodDirectoryProps) {
             name: s?.name || '—',
             assigned: s?.batchName || '—',
             active: u.active,
+            version: u.version,
+            canEditEmail: true,
           })
         } else {
           merged.push({
@@ -159,6 +171,8 @@ export default function HodDirectory({ onError }: HodDirectoryProps) {
             name: 'Head of Department',
             assigned: 'All departments',
             active: u.active,
+            version: u.version,
+            canEditEmail: true,
           })
         }
       }
@@ -175,6 +189,7 @@ export default function HodDirectory({ onError }: HodDirectoryProps) {
           name: p.name,
           assigned: subjs.length ? subjs.join(', ') : 'None assigned',
           active: true,
+          canEditEmail: false,
         })
       }
       for (const a of assistants) {
@@ -188,6 +203,7 @@ export default function HodDirectory({ onError }: HodDirectoryProps) {
           name: a.name,
           assigned: assignedLabs.length ? assignedLabs.join(', ') : 'Unassigned',
           active: true,
+          canEditEmail: false,
         })
       }
       for (const s of students) {
@@ -201,6 +217,7 @@ export default function HodDirectory({ onError }: HodDirectoryProps) {
           name: s.name,
           assigned: s.batchName,
           active: true,
+          canEditEmail: false,
         })
       }
 
@@ -222,6 +239,39 @@ export default function HodDirectory({ onError }: HodDirectoryProps) {
   useEffect(() => {
     loadDirectory()
   }, [])
+
+  function startEditEmail(row: DirectoryRow) {
+    setEditingUsername(row.username)
+    setEmailDraft(row.email === '—' ? '' : row.email)
+  }
+
+  function cancelEditEmail() {
+    setEditingUsername(null)
+    setEmailDraft('')
+  }
+
+  async function saveEditEmail(row: DirectoryRow) {
+    const trimmed = emailDraft.trim()
+    if (!trimmed) {
+      onError?.('Enter a valid email address.')
+      return
+    }
+    setSavingEmail(true)
+    try {
+      await api.updateUserEmail(row.username, { email: trimmed, version: row.version })
+      onSuccess?.(`Updated email for ${row.username} to ${trimmed.toLowerCase()}.`)
+      setEditingUsername(null)
+      setEmailDraft('')
+      await loadDirectory()
+    } catch (err) {
+      onError?.(err)
+      if (err instanceof ApiError && err.status === 409) {
+        await loadDirectory()
+      }
+    } finally {
+      setSavingEmail(false)
+    }
+  }
 
   const counts = useMemo(() => {
     const map: Record<FilterId, number> = {
@@ -353,7 +403,51 @@ export default function HodDirectory({ onError }: HodDirectoryProps) {
                     {row.username}
                   </td>
                   <td className="px-4 py-3.5 font-mono text-[13px] text-ink-muted whitespace-nowrap">
-                    {row.email}
+                    {editingUsername === row.username ? (
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="email"
+                          autoFocus
+                          value={emailDraft}
+                          onChange={(e) => setEmailDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') saveEditEmail(row)
+                            if (e.key === 'Escape') cancelEditEmail()
+                          }}
+                          className={`${inputCls} !h-8 !py-0 w-[210px] text-[13px]`}
+                          placeholder="user@example.com"
+                        />
+                        <button
+                          type="button"
+                          disabled={savingEmail}
+                          onClick={() => saveEditEmail(row)}
+                          className={`${btnPrimaryCls} !h-8 !px-3 text-[12px]`}
+                        >
+                          {savingEmail ? '…' : 'Save'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={savingEmail}
+                          onClick={cancelEditEmail}
+                          className={`${btnSecondaryCls} !h-8 !px-2.5 text-[12px]`}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2.5">
+                        <span>{row.email}</span>
+                        {row.canEditEmail && (
+                          <button
+                            type="button"
+                            onClick={() => startEditEmail(row)}
+                            className="text-[12px] font-sans font-medium text-pine underline cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </td>
                   {showIdCol && (
                     <td className="px-4 py-3.5 font-mono text-ink whitespace-nowrap">

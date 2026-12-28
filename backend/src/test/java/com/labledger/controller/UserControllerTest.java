@@ -2,7 +2,9 @@ package com.labledger.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.labledger.dto.ChangePasswordRequestDto;
+import com.labledger.dto.CreateUserResponseDto;
 import com.labledger.dto.DisableUserRequestDto;
+import com.labledger.dto.UpdateUserEmailRequestDto;
 import com.labledger.exception.GlobalExceptionHandler;
 import com.labledger.repository.UserRespository;
 import com.labledger.service.UserService;
@@ -91,6 +93,38 @@ class UserControllerTest {
         DisableUserRequestDto req = new DisableUserRequestDto("");
 
         mockMvc.perform(patch("/api/users/student1/deactivate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Validation failed"));
+
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void updateEmail_returns200_withUpdatedEmail() throws Exception {
+        UpdateUserEmailRequestDto req = new UpdateUserEmailRequestDto("new@example.com", 0L);
+        CreateUserResponseDto resp = new CreateUserResponseDto();
+        resp.setUsername("student1");
+        resp.setEmail("new@example.com");
+        resp.setMessage("Email updated successfully");
+        when(userService.updateEmail("student1", "new@example.com", 0L)).thenReturn(resp);
+
+        mockMvc.perform(patch("/api/users/student1/email")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("new@example.com"))
+                .andExpect(jsonPath("$.message").value("Email updated successfully"));
+
+        verify(userService).updateEmail("student1", "new@example.com", 0L);
+    }
+
+    @Test
+    void updateEmail_returns400_onInvalidEmail() throws Exception {
+        UpdateUserEmailRequestDto req = new UpdateUserEmailRequestDto("not-an-email", 0L);
+
+        mockMvc.perform(patch("/api/users/student1/email")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isBadRequest())

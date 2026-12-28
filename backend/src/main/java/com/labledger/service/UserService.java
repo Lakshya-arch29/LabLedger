@@ -116,6 +116,30 @@ if(activeUsers.isEmpty()) {
     }
 
     @Transactional
+    public CreateUserResponseDto updateEmail(String username, String newEmail, Long version) {
+        users user = userRespository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + username));
+
+        OptimisticLockValidator.assertVersionMatches("User " + username, version, user.getVersion());
+
+        String normalizedEmail = newEmail.trim().toLowerCase();
+        if (normalizedEmail.equalsIgnoreCase(user.getEmail())) {
+            CreateUserResponseDto unchanged = EntitytoResponse(user);
+            unchanged.setMessage("Email unchanged");
+            return unchanged;
+        }
+        if (userRespository.existsByEmail(normalizedEmail)) {
+            throw new DuplicateResourceException("Email Already exists");
+        }
+
+        user.setEmail(normalizedEmail);
+        users saved = userRespository.save(user);
+        CreateUserResponseDto response = EntitytoResponse(saved);
+        response.setMessage("Email updated successfully");
+        return response;
+    }
+
+    @Transactional
     public String disableAuser(String username, String password) {
         Optional<users> userOpt = userRespository.findByUsername(username);
         if (userOpt.isEmpty()) {

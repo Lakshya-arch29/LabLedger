@@ -4,6 +4,7 @@ import com.labledger.dto.ChangePasswordRequestDto;
 import com.labledger.dto.CreateUserRequestDto;
 import com.labledger.dto.CreateUserResponseDto;
 import com.labledger.dto.DisableUserRequestDto;
+import com.labledger.dto.UpdateUserEmailRequestDto;
 import com.labledger.repository.UserRespository;
 import com.labledger.service.UserService;
 import jakarta.validation.Valid;
@@ -76,6 +77,14 @@ public class UserController {
 
         return ResponseEntity.ok(createUserResponseDto.get());
     }
+    @PatchMapping("/{username}/email")
+    @PreAuthorize("hasRole('HOD')")
+    public ResponseEntity<CreateUserResponseDto> updateEmail(
+            @PathVariable String username,
+            @Valid @RequestBody UpdateUserEmailRequestDto request) {
+        return ResponseEntity.ok(userService.updateEmail(username, request.getEmail(), request.getVersion()));
+    }
+
     @PatchMapping("/{username}/deactivate")
     @PreAuthorize("hasRole('HOD')")
     public ResponseEntity<Map<String, String>> inactiveAUser(

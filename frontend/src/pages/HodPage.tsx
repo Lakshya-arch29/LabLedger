@@ -242,7 +242,7 @@ export default function HodPage({ session, theme, onToggleTheme, onOpenWorkbench
           <MarksAuditTab session={session} onSuccess={handleSuccess} onError={handleError} />
         </div>
       )}
-      {active === 'directory' && <HodDirectory onError={handleError} />}
+      {active === 'directory' && <HodDirectory onSuccess={handleSuccess} onError={handleError} />}
     </DashboardShell>
   )
 }

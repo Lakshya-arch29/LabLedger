@@ -158,6 +158,7 @@ export interface UserItem {
   role: RoleEnum
   active: boolean
   createdAt: string
+  version?: number
 }
 
 export interface CreateUserResponse {
@@ -405,6 +406,11 @@ export const api = {
   getUsers: () => request<UserItem[]>('/api/users'),
   createUser: (body: { username: string; email: string; dob?: string; role: RoleEnum }) =>
     request<CreateUserResponse>('/api/users', { method: 'POST', body: JSON.stringify(body) }),
+  updateUserEmail: (username: string, body: { email: string; version?: number }) =>
+    request<CreateUserResponse>(`/api/users/${encodeURIComponent(username)}/email`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
 
   getStudents: () => request<StudentItem[]>('/api/students'),
   getStudent: (rollNo: string) => request<StudentItem>(`/api/students/${encodeURIComponent(rollNo)}`),
