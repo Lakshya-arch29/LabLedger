@@ -36,6 +36,14 @@ public interface ProfessorSubjectRepository extends JpaRepository<ProfessorSubje
             SELECT ps FROM ProfessorSubject ps
             JOIN FETCH ps.professor
             JOIN FETCH ps.subject
+            ORDER BY ps.id
+            """)
+    List<ProfessorSubject> findAllWithDetails();
+
+    @Query("""
+            SELECT ps FROM ProfessorSubject ps
+            JOIN FETCH ps.professor
+            JOIN FETCH ps.subject
             WHERE ps.professor.id = :professorId AND ps.subject.id = :subjectId
             """)
     Optional<ProfessorSubject> findByProfessorIdAndSubjectIdWithDetails(

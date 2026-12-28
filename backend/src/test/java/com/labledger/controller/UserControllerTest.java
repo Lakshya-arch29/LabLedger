@@ -5,6 +5,8 @@ import com.labledger.dto.ChangePasswordRequestDto;
 import com.labledger.dto.CreateUserResponseDto;
 import com.labledger.dto.DisableUserRequestDto;
 import com.labledger.dto.UpdateUserEmailRequestDto;
+import com.labledger.dto.UserDirectoryEntryDto;
+import com.labledger.entity.RoleEnum;
 import com.labledger.exception.GlobalExceptionHandler;
 import com.labledger.repository.UserRespository;
 import com.labledger.service.UserService;
@@ -17,9 +19,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.util.List;
+
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -131,5 +136,28 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.message").value("Validation failed"));
 
         verifyNoInteractions(userService);
+    }
+
+    @Test
+    void getUserDirectory_returnsCombinedEntries() throws Exception {
+        UserDirectoryEntryDto entry = UserDirectoryEntryDto.builder()
+                .username("Professor-01")
+                .email("prof@example.com")
+                .role(RoleEnum.PROFESSOR)
+                .active(true)
+                .version(0L)
+                .name("Prof. One")
+                .identifier("FAC-01")
+                .assigned(List.of("DBMS", "DSUJ"))
+                .build();
+        when(userService.getUserDirectory(RoleEnum.PROFESSOR)).thenReturn(List.of(entry));
+
+        mockMvc.perform(get("/api/users/directory").param("role", "PROFESSOR"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].username").value("Professor-01"))
+                .andExpect(jsonPath("$[0].identifier").value("FAC-01"))
+                .andExpect(jsonPath("$[0].assigned[0]").value("DBMS"));
+
+        verify(userService).getUserDirectory(RoleEnum.PROFESSOR);
     }
 }

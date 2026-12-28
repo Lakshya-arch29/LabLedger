@@ -1,21 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { api, ApiError, type RoleEnum } from '../lib/api'
+import { api, ApiError, type RoleEnum, type UserDirectoryEntry } from '../lib/api'
 import { btnPrimaryCls, btnSecondaryCls, inputCls } from './workbench/ui'
 import { withViewTransition } from '../lib/viewTransition'
 
 type FilterId = 'ALL' | RoleEnum
-
-interface DirectoryRow {
-  username: string
-  email: string
-  role: RoleEnum
-  identifier: string // Faculty ID / Staff ID / Roll No
-  name: string
-  assigned: string // Subjects / Lab / Batch
-  active: boolean
-  version?: number
-  canEditEmail: boolean
-}
 
 const FILTERS: { id: FilterId; label: string }[] = [
   { id: 'ALL', label: 'All' },
@@ -51,13 +39,21 @@ function roleBadgeCls(role: RoleEnum): string {
   }
 }
 
+function formatAssigned(row: UserDirectoryEntry): string {
+  if (row.assigned.length > 0) return row.assigned.join(', ')
+  if (row.role === 'PROFESSOR') return 'None assigned'
+  if (row.role === 'LAB_ASSISTANT') return 'Unassigned'
+  if (row.role === 'HOD') return 'All departments'
+  return '—'
+}
+
 interface HodDirectoryProps {
   onSuccess?: (msg: string) => void
   onError?: (err: unknown) => void
 }
 
 export default function HodDirectory({ onSuccess, onError }: HodDirectoryProps) {
-  const [rows, setRows] = useState<DirectoryRow[]>([])
+  const [rows, setRows] = useState<UserDirectoryEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<FilterId>('ALL')
   const [query, setQuery] = useState('')
@@ -68,167 +64,8 @@ export default function HodDirectory({ onSuccess, onError }: HodDirectoryProps) 
   async function loadDirectory() {
     setLoading(true)
     try {
-      const [usersRes, profsRes, assistantsRes, studentsRes, labsRes, subjectsRes] = await Promise.allSettled([
-        api.getUsers(),
-        api.getProfessors(),
-        api.getLabAssistants(),
-        api.getStudents(),
-        api.getLabs(),
-        api.getSubjects(),
-      ])
-
-      const users = usersRes.status === 'fulfilled' ? usersRes.value : []
-      const profs = profsRes.status === 'fulfilled' ? profsRes.value : []
-      const assistants = assistantsRes.status === 'fulfilled' ? assistantsRes.value : []
-      const students = studentsRes.status === 'fulfilled' ? studentsRes.value : []
-      const labs = labsRes.status === 'fulfilled' ? labsRes.value : []
-      const subjects = subjectsRes.status === 'fulfilled' ? subjectsRes.value : []
-
-      // Map facultyId -> assigned subject codes
-      const subjectsByFaculty = new Map<string, string[]>()
-      if (subjects.length > 0) {
-        const subjectProfLists = await Promise.allSettled(
-          subjects.map((sub) => api.getSubjectProfessors(sub.code)),
-        )
-        subjectProfLists.forEach((result) => {
-          if (result.status !== 'fulfilled') return
-          result.value.forEach((ps) => {
-            const list = subjectsByFaculty.get(ps.facultyId) ?? []
-            const label = ps.subjectCode || ps.subjectName
-            if (!list.includes(label)) list.push(label)
-            subjectsByFaculty.set(ps.facultyId, list)
-          })
-        })
-      }
-
-      // Map staffId -> assigned lab names
-      const labsByStaff = new Map<string, string[]>()
-      labs.forEach((lab) => {
-        if (!lab.staff_id) return
-        const list = labsByStaff.get(lab.staff_id) ?? []
-        if (!list.includes(lab.name)) list.push(lab.name)
-        labsByStaff.set(lab.staff_id, list)
-      })
-
-      const profByUser = new Map(profs.map((p) => [p.username, p]))
-      const assistantByUser = new Map(assistants.map((a) => [a.username, a]))
-      const studentByUser = new Map(
-        students.filter((s) => s.username).map((s) => [s.username as string, s]),
-      )
-
-      const seen = new Set<string>()
-      const merged: DirectoryRow[] = []
-
-      for (const u of users) {
-        seen.add(u.username)
-        if (u.role === 'PROFESSOR') {
-          const p = profByUser.get(u.username)
-          const subjs = p ? subjectsByFaculty.get(p.facultyId) ?? [] : []
-          merged.push({
-            username: u.username,
-            email: u.email || '—',
-            role: u.role,
-            identifier: p?.facultyId || '—',
-            name: p?.name || '—',
-            assigned: subjs.length ? subjs.join(', ') : 'None assigned',
-            active: u.active,
-            version: u.version,
-            canEditEmail: true,
-          })
-        } else if (u.role === 'LAB_ASSISTANT') {
-          const a = assistantByUser.get(u.username)
-          const assignedLabs = a ? labsByStaff.get(a.staffId) ?? [] : []
-          merged.push({
-            username: u.username,
-            email: u.email || '—',
-            role: u.role,
-            identifier: a?.staffId || '—',
-            name: a?.name || '—',
-            assigned: assignedLabs.length ? assignedLabs.join(', ') : 'Unassigned',
-            active: u.active,
-            version: u.version,
-            canEditEmail: true,
-          })
-        } else if (u.role === 'STUDENT') {
-          const s = studentByUser.get(u.username)
-          merged.push({
-            username: u.username,
-            email: u.email || '—',
-            role: u.role,
-            identifier: s?.rollNo || '—',
-            name: s?.name || '—',
-            assigned: s?.batchName || '—',
-            active: u.active,
-            version: u.version,
-            canEditEmail: true,
-          })
-        } else {
-          merged.push({
-            username: u.username,
-            email: u.email || '—',
-            role: u.role,
-            identifier: '—',
-            name: 'Head of Department',
-            assigned: 'All departments',
-            active: u.active,
-            version: u.version,
-            canEditEmail: true,
-          })
-        }
-      }
-
-      // Include any profile records whose username wasn't in /api/users (defensive)
-      for (const p of profs) {
-        if (seen.has(p.username)) continue
-        const subjs = subjectsByFaculty.get(p.facultyId) ?? []
-        merged.push({
-          username: p.username,
-          email: '—',
-          role: 'PROFESSOR',
-          identifier: p.facultyId,
-          name: p.name,
-          assigned: subjs.length ? subjs.join(', ') : 'None assigned',
-          active: true,
-          canEditEmail: false,
-        })
-      }
-      for (const a of assistants) {
-        if (seen.has(a.username)) continue
-        const assignedLabs = labsByStaff.get(a.staffId) ?? []
-        merged.push({
-          username: a.username,
-          email: '—',
-          role: 'LAB_ASSISTANT',
-          identifier: a.staffId,
-          name: a.name,
-          assigned: assignedLabs.length ? assignedLabs.join(', ') : 'Unassigned',
-          active: true,
-          canEditEmail: false,
-        })
-      }
-      for (const s of students) {
-        const uname = s.username || `roll-${s.rollNo}`
-        if (seen.has(uname)) continue
-        merged.push({
-          username: s.username || '—',
-          email: '—',
-          role: 'STUDENT',
-          identifier: s.rollNo,
-          name: s.name,
-          assigned: s.batchName,
-          active: true,
-          canEditEmail: false,
-        })
-      }
-
-      const order: Record<RoleEnum, number> = {
-        HOD: 0,
-        PROFESSOR: 1,
-        LAB_ASSISTANT: 2,
-        STUDENT: 3,
-      }
-      merged.sort((a, b) => order[a.role] - order[b.role] || a.username.localeCompare(b.username))
-      setRows(merged)
+      const data = await api.getUserDirectory()
+      setRows(data)
     } catch (err) {
       onError?.(err)
     } finally {
@@ -240,9 +77,9 @@ export default function HodDirectory({ onSuccess, onError }: HodDirectoryProps) 
     loadDirectory()
   }, [])
 
-  function startEditEmail(row: DirectoryRow) {
+  function startEditEmail(row: UserDirectoryEntry) {
     setEditingUsername(row.username)
-    setEmailDraft(row.email === '—' ? '' : row.email)
+    setEmailDraft(row.email || '')
   }
 
   function cancelEditEmail() {
@@ -250,7 +87,7 @@ export default function HodDirectory({ onSuccess, onError }: HodDirectoryProps) 
     setEmailDraft('')
   }
 
-  async function saveEditEmail(row: DirectoryRow) {
+  async function saveEditEmail(row: UserDirectoryEntry) {
     const trimmed = emailDraft.trim()
     if (!trimmed) {
       onError?.('Enter a valid email address.')
@@ -294,10 +131,10 @@ export default function HodDirectory({ onSuccess, onError }: HodDirectoryProps) 
       if (!q) return true
       return (
         r.username.toLowerCase().includes(q) ||
-        r.email.toLowerCase().includes(q) ||
-        r.name.toLowerCase().includes(q) ||
-        r.identifier.toLowerCase().includes(q) ||
-        r.assigned.toLowerCase().includes(q)
+        (r.email ?? '').toLowerCase().includes(q) ||
+        (r.name ?? '').toLowerCase().includes(q) ||
+        (r.identifier ?? '').toLowerCase().includes(q) ||
+        r.assigned.some((a) => a.toLowerCase().includes(q))
       )
     })
   }, [rows, filter, query])
@@ -391,7 +228,7 @@ export default function HodDirectory({ onSuccess, onError }: HodDirectoryProps) 
             )}
             {!loading &&
               filtered.map((row) => (
-                <tr key={`${row.role}-${row.username}-${row.identifier}`} className="hover:bg-well/40 transition-colors">
+                <tr key={row.username} className="hover:bg-well/40 transition-colors">
                   {showRoleCol && (
                     <td className="px-5 py-3.5 whitespace-nowrap">
                       <span className={`inline-block text-[12px] font-semibold px-2.5 py-0.5 rounded-full ${roleBadgeCls(row.role)}`}>
@@ -436,30 +273,28 @@ export default function HodDirectory({ onSuccess, onError }: HodDirectoryProps) 
                       </div>
                     ) : (
                       <div className="flex items-center gap-2.5">
-                        <span>{row.email}</span>
-                        {row.canEditEmail && (
-                          <button
-                            type="button"
-                            onClick={() => startEditEmail(row)}
-                            className="text-[12px] font-sans font-medium text-pine underline cursor-pointer"
-                          >
-                            Edit
-                          </button>
-                        )}
+                        <span>{row.email || '—'}</span>
+                        <button
+                          type="button"
+                          onClick={() => startEditEmail(row)}
+                          className="text-[12px] font-sans font-medium text-pine underline cursor-pointer"
+                        >
+                          Edit
+                        </button>
                       </div>
                     )}
                   </td>
                   {showIdCol && (
                     <td className="px-4 py-3.5 font-mono text-ink whitespace-nowrap">
-                      {row.identifier}
+                      {row.identifier || '—'}
                     </td>
                   )}
                   <td className="px-4 py-3.5 font-medium text-ink whitespace-nowrap">
-                    {row.name}
+                    {row.name || '—'}
                   </td>
                   {showAssignedCol && (
                     <td className="px-5 py-3.5 text-ink-muted">
-                      {row.assigned}
+                      {formatAssigned(row)}
                     </td>
                   )}
                 </tr>

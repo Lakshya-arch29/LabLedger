@@ -5,6 +5,8 @@ import com.labledger.dto.CreateUserRequestDto;
 import com.labledger.dto.CreateUserResponseDto;
 import com.labledger.dto.DisableUserRequestDto;
 import com.labledger.dto.UpdateUserEmailRequestDto;
+import com.labledger.dto.UserDirectoryEntryDto;
+import com.labledger.entity.RoleEnum;
 import com.labledger.repository.UserRespository;
 import com.labledger.service.UserService;
 import jakarta.validation.Valid;
@@ -13,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -41,6 +44,13 @@ public class UserController {
 
 
         return ResponseEntity.ok(userService.GetallActiveUsers());
+    }
+
+    @GetMapping("/directory")
+    @PreAuthorize("hasRole('HOD')")
+    public ResponseEntity<List<UserDirectoryEntryDto>> getUserDirectory(
+            @RequestParam(value = "role", required = false) RoleEnum role) {
+        return ResponseEntity.ok(userService.getUserDirectory(role));
     }
 
     @GetMapping("/{id}/active")

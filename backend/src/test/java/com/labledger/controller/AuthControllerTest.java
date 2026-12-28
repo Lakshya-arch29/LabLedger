@@ -11,7 +11,9 @@ import com.labledger.entity.RoleEnum;
 import com.labledger.entity.student;
 import com.labledger.entity.users;
 import com.labledger.repository.LabAssistantRepository;
+import com.labledger.repository.LabRespository;
 import com.labledger.repository.ProfessorRepository;
+import com.labledger.repository.ProfessorSubjectRepository;
 import com.labledger.repository.StudentRepository;
 import com.labledger.repository.UserRespository;
 import com.labledger.security.JwtAuthenticationFilter;
@@ -77,6 +79,12 @@ class AuthControllerTest {
 
     @MockBean
     private LabAssistantRepository labAssistantRepository;
+
+    @MockBean
+    private LabRespository labRespository;
+
+    @MockBean
+    private ProfessorSubjectRepository professorSubjectRepository;
 
     @TestConfiguration
     static class TestProtectedController {

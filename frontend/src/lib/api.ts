@@ -161,6 +161,17 @@ export interface UserItem {
   version?: number
 }
 
+export interface UserDirectoryEntry {
+  username: string
+  email: string
+  role: RoleEnum
+  active: boolean
+  version: number
+  name: string | null
+  identifier: string | null
+  assigned: string[]
+}
+
 export interface CreateUserResponse {
   username: string
   email?: string
@@ -404,6 +415,10 @@ export const api = {
 
   // Users & profiles
   getUsers: () => request<UserItem[]>('/api/users'),
+  getUserDirectory: (role?: RoleEnum) => {
+    const qs = role ? `?role=${encodeURIComponent(role)}` : ''
+    return request<UserDirectoryEntry[]>(`/api/users/directory${qs}`)
+  },
   createUser: (body: { username: string; email: string; dob?: string; role: RoleEnum }) =>
     request<CreateUserResponse>('/api/users', { method: 'POST', body: JSON.stringify(body) }),
   updateUserEmail: (username: string, body: { email: string; version?: number }) =>
