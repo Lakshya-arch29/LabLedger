@@ -10,11 +10,12 @@ import HodRegistryTab from '../components/workbench/HodRegistryTab'
 import SessionsExperimentsTab from '../components/workbench/SessionsExperimentsTab'
 import AttendanceTab from '../components/workbench/AttendanceTab'
 import MarksAuditTab from '../components/workbench/MarksAuditTab'
+import HodDirectory from '../components/HodDirectory'
 import { StatusBanner } from '../components/workbench/ui'
 import { api, type ExperimentItem, type LabSessionItem, type SubjectItem } from '../lib/api'
 import { withViewTransition } from '../lib/viewTransition'
 
-type SectionId = 'about' | 'schedule' | 'experiments' | 'registry' | 'manage-sessions' | 'audits'
+type SectionId = 'about' | 'schedule' | 'experiments' | 'registry' | 'manage-sessions' | 'audits' | 'directory'
 
 const SECTIONS: ShellSection<SectionId>[] = [
   { id: 'about', label: 'About', title: 'About' },
@@ -23,6 +24,7 @@ const SECTIONS: ShellSection<SectionId>[] = [
   { id: 'registry', label: 'Registry', title: 'Registry & admission' },
   { id: 'manage-sessions', label: 'Manage sessions', title: 'Schedule & syllabus' },
   { id: 'audits', label: 'Audits', title: 'Attendance & marks audit' },
+  { id: 'directory', label: 'Directory', title: 'All users' },
 ]
 
 interface HodPageProps {
@@ -240,6 +242,7 @@ export default function HodPage({ session, theme, onToggleTheme, onOpenWorkbench
           <MarksAuditTab session={session} onSuccess={handleSuccess} onError={handleError} />
         </div>
       )}
+      {active === 'directory' && <HodDirectory onError={handleError} />}
     </DashboardShell>
   )
 }
