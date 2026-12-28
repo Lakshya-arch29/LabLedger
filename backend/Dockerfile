@@ -2,11 +2,25 @@
 FROM maven:3.9.9-eclipse-temurin-21 AS build
 WORKDIR /app
 
+# Use Google's CDN mirror of Maven Central to avoid HTTP 429 rate limits on shared CI IPs
+RUN mkdir -p /root/.m2 && cat > /root/.m2/settings.xml <<'EOF'
+<settings>
+  <mirrors>
+    <mirror>
+      <id>google-maven-central</id>
+      <name>GCS Maven Central Mirror</name>
+      <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+      <mirrorOf>central</mirrorOf>
+    </mirror>
+  </mirrors>
+</settings>
+EOF
+
 COPY pom.xml .
-RUN mvn -B -q dependency:go-offline
+RUN mvn -B -q -Daether.connector.http.retryHandler.count=3 dependency:go-offline
 
 COPY src ./src
-RUN mvn -B -q package -DskipTests
+RUN mvn -B -q -Daether.connector.http.retryHandler.count=3 package -DskipTests
 
 # Stage 2: Minimal Java 21 runtime image
 FROM eclipse-temurin:21-jre-alpine
